@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: 
 
-Sitemap: https://hadijaya-catering.com/sitemap.xml
+Sitemap: https://hadijaya-catering.vercel.app/sitemap.xml

@@ -1,131 +1,59 @@
-# Hadijaya Catering Website
+# Hadijaya Catering
 
-A modern, responsive catering website built with React + Vite, featuring menu browsing, reservations, and comprehensive error handling.
+Website for Hadijaya Catering, a Jakarta caterer known for its nasi uduk hijau. Customers browse the menu, build an order and send it over WhatsApp.
 
-## 🚀 Quick Start
+**Live site:** https://hadijaya-catering.vercel.app
+
+## Features
+
+- Menu with prices, grouped by category
+- Order form with a running total, a 10-portion minimum and H-2 booking
+- Order hand-off to WhatsApp with a pre-filled message (there is no backend)
+- Order draft saved in the browser
+- Installable as a PWA
+
+## Getting started
+
+Requires Node.js 22 or later. Use npm; `package-lock.json` is the only lockfile.
 
 ```bash
-# Install dependencies
 npm install
-
-# Run development server
 npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
 ```
 
-## ✨ Features
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run the tests |
+| `npm run build` | Build for production into `dist/` |
+| `npm run preview` | Serve the production build locally |
 
-- 🎨 Modern UI with Tailwind CSS
-- 📱 Fully responsive design
-- 🍽️ Dynamic menu system with categories
-- 📝 Online reservation system
-- 🖼️ Optimized image loading with fallbacks
-- 🛡️ Error boundaries for graceful error handling
-- 🐛 Development error tracking for 404s
-- ⚡ Fast performance with Vite
-
-## 📊 Recent Performance Improvements
-
-We've implemented comprehensive 404 error prevention and performance optimizations:
-
-- ✅ **Optimized Image Loading:** Graceful fallbacks with lazy loading
-- ✅ **Error Tracking:** Development-only 404 monitoring
-- ✅ **Placeholder System:** SVG placeholders for all menu items
-- ✅ **Error Boundaries:** Catch and handle runtime errors gracefully
-
-See [IMPLEMENTATION_SUMMARY.md](./IMPLEMENTATION_SUMMARY.md) for full details.
-
-## 📂 Project Structure
+## Project structure
 
 ```
-hadijaya-catering/
-├── public/
-│   └── images/          # Product images and placeholders
-├── src/
-│   ├── components/      # Reusable React components
-│   │   ├── ErrorBoundary.jsx
-│   │   ├── OptimizedImage.jsx
-│   │   ├── MenuCard.jsx
-│   │   ├── Navbar.jsx
-│   │   └── Footer.jsx
-│   ├── pages/           # Page components
-│   │   ├── Home.jsx
-│   │   ├── Menu.jsx
-│   │   ├── Order.jsx
-│   │   └── About.jsx
-│   ├── constants/       # Static data
-│   │   ├── data.js
-│   │   └── testimonials.js
-│   ├── utils/           # Utility functions
-│   │   └── errorTracker.js
-│   ├── App.jsx          # Main app component
-│   └── main.jsx         # Entry point
-├── scripts/
-│   └── generatePlaceholders.js  # Generate SVG placeholders
-└── PERFORMANCE_GUIDE.md          # Performance optimization guide
+public/
+  data/menu.json      Menu items and prices
+  images/             Food photos and partner logos
+src/
+  components/         Shared UI
+  constants/          Company details, testimonials, partners
+  features/menu/      Menu loading, validation and list
+  pages/              Home, Menu, Order, About
+  utils/              Order rules, form validation, dev error tracking
 ```
 
-## 🖼️ Adding Food Images
+## Updating content
 
-The site currently uses SVG placeholders. To add real food photos:
+- **Menu and prices:** edit `public/data/menu.json`. `npm test` checks the file against the schema in `src/features/menu/menu.schema.js`.
+- **Phone, email, address:** edit `src/constants/data.js`.
+- **Food photos:** add a `.webp` under `public/images/hadijaya/makanan/` and set its path as `img` in `menu.json`.
+- **Minimum order and booking window:** edit the constants at the top of `src/utils/order.js`.
 
-1. Take/acquire high-quality food photos (recommended: 800x600px)
-2. Name them using kebab-case matching menu items:
-   - `nasi-uduk-ijo.jpg`
-   - `ayam-goreng.jpg`
-   - `paket-a-nasi-uduk-ijo-daging-semur.jpg`
-3. Place in `public/images/` directory
-4. The app will automatically use JPGs over SVG placeholders
+## Deployment
 
-### Regenerate Placeholders
-```bash
-node scripts/generatePlaceholders.js
-```
+Vercel builds every pull request as a preview and deploys `main` to production. GitHub Actions runs lint, tests and the build on every pull request.
 
-## 🐛 Development Error Tracking
+## Built with
 
-In development mode, the app tracks all 404 errors:
-
-1. Run `npm run dev`
-2. Open browser console
-3. After 5 seconds, view the **404 Error Summary**
-4. Identify and fix missing resources
-
-## 🛠️ Tech Stack
-
-- **Framework:** React 18
-- **Build Tool:** Vite
-- **Styling:** Tailwind CSS
-- **Routing:** React Router v6
-- **Icons:** Lucide React
-
-## 📚 Documentation
-
-- [IMPLEMENTATION_SUMMARY.md](./IMPLEMENTATION_SUMMARY.md) - Recent changes and implementations
-- [PERFORMANCE_GUIDE.md](./PERFORMANCE_GUIDE.md) - Performance optimization guide
-
----
-
-## React + Vite Template Info
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-### React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-
-### Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+React 19, Vite 7, Tailwind CSS 4, React Router 7, Zod and Vitest.
