@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Modal from '../components/Modal';
+import Rupiah from '../components/Rupiah';
 import Stepper from '../components/Stepper';
 import { COMPANY_INFO } from '../constants/data';
 import DishRow from '../features/menu/DishRow';
@@ -13,6 +14,7 @@ import {
     DEFAULT_QTY, MIN_PORTIONS, buildOrderMessage, buildWhatsAppUrl, formatCurrency,
     formatOrderDate, getOrderDateRange, isOrderDateAllowed,
 } from '../utils/order';
+import { gsap, prefersCalm, useGSAP } from '../utils/motion';
 import { loadDraft, saveDraft, setLine } from '../utils/orderDraft';
 import { parseOrderLink } from '../utils/orderLink';
 import { validateName, validatePhone } from '../utils/validation';
@@ -44,6 +46,15 @@ const Order = () => {
     useEffect(() => {
         if (hasLink) navigate('/order', { replace: true });
     }, [hasLink, navigate]);
+
+    // A dish that was just added slides into the order, so the tap has a visible result.
+    const linesRef = useRef(null);
+    const lineCount = useRef(lines.length);
+    useGSAP(() => {
+        const added = lines.length > lineCount.current;
+        lineCount.current = lines.length;
+        if (added && !prefersCalm()) gsap.from(linesRef.current.lastElementChild, { y: -12, autoAlpha: 0, duration: 0.35, clearProps: 'all' });
+    }, { dependencies: [lines.length] });
 
     const dateRange = getOrderDateRange();
     const date = draft.date || dateRange.min;
@@ -132,19 +143,19 @@ const Order = () => {
                     className="field"
                     {...props}
                 />
-                {error ? <p id={`${id}-error`} className="mt-1.5 text-sm font-semibold text-cabai-dark" role="alert">{error}</p> : null}
+                {error ? <p id={`${id}-error`} className="mt-1.5 text-sm font-semibold text-accent-dark" role="alert">{error}</p> : null}
             </div>
         );
     };
 
     const total = (
         <p className="tabular-nums">
-            <span className="block text-sm">{totalPortions} porsi</span>
-            <span className="font-display text-2xl leading-none font-extrabold whitespace-nowrap">{menuLoading ? 'Memuat harga' : formatCurrency(totalPrice)}</span>
+            <span className="mb-1 block text-sm text-ink-2">{totalPortions} porsi</span>
+            <span className="text-2xl leading-none font-semibold tracking-tight whitespace-nowrap">{menuLoading ? 'Memuat harga' : <Rupiah value={totalPrice} />}</span>
         </p>
     );
     const submit = <button type="submit" disabled={menuLoading} className="btn btn-primary shrink-0 px-5">Kirim pesanan</button>;
-    const problem = formError ? <p className="mb-3 text-sm font-semibold text-cabai-dark" role="alert">{formError}</p> : null;
+    const problem = formError ? <p className="mb-3 text-sm font-semibold text-accent-dark" role="alert">{formError}</p> : null;
 
     return (
         <>
@@ -166,7 +177,7 @@ const Order = () => {
 
             <form onSubmit={handleSubmit} noValidate className="wrap grid gap-x-16 gap-y-12 pt-10 pb-24 lg:grid-cols-[minmax(0,1fr)_26rem] lg:pt-14">
                 <div className="min-w-0">
-                    <h1 className="text-5xl md:text-7xl">Isi pesanan Anda</h1>
+                    <h1 className="text-4xl md:text-6xl">Isi pesanan Anda</h1>
                     <div className="scrollbar-hide sticky top-16 z-20 -mx-5 mt-6 flex gap-1 overflow-x-auto bg-white px-5 py-3 md:-mx-8 md:px-8 lg:mx-0 lg:flex-wrap lg:px-0">
                         {MENU_CATEGORIES.map(({ id, label }) => (
                             <button key={id} type="button" onClick={() => setActiveCategory(id)} aria-pressed={activeCategory === id} className="chip">{label}</button>
@@ -178,7 +189,7 @@ const Order = () => {
                         {menuItems?.filter(item => item.category === activeCategory).map(item => (
                             <DishRow key={item.id} item={item}>
                                 {qtyById.has(item.id) ? (
-                                    <span className="flex h-10 items-center rounded-xl bg-pandan px-4 text-sm font-semibold tabular-nums">Sudah {qtyById.get(item.id) || 0} porsi</span>
+                                    <span className="flex h-10 items-center rounded-lg px-1 text-sm font-semibold tabular-nums">Sudah {qtyById.get(item.id) || 0} porsi</span>
                                 ) : (
                                     <button type="button" onClick={() => setQty(item.id, DEFAULT_QTY)} aria-label={`Tambah ${item.name} ke pesanan`} className="btn btn-sm btn-quiet">
                                         <Plus size={16} aria-hidden="true" /> Tambah
@@ -189,17 +200,17 @@ const Order = () => {
                     </ul>
                 </div>
 
-                <aside aria-label="Pesanan Anda" className="rounded-3xl bg-pandan p-5 sm:p-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:scroll-pb-32 lg:overflow-y-auto lg:[scrollbar-width:none]">
-                    <h2 className="text-3xl">Kotak pesanan</h2>
+                <aside aria-label="Pesanan Anda" className="rounded-2xl bg-surface p-5 sm:p-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:scroll-pb-32 lg:overflow-y-auto lg:[scrollbar-width:none]">
+                    <h2 className="text-2xl">Kotak pesanan</h2>
                     {lines.length === 0 ? (
                         <p className="mt-3 leading-6">Masih kosong. Tambahkan menu dari daftar, minimal {MIN_PORTIONS} porsi untuk seluruh pesanan.</p>
                     ) : (
-                        <ul id="order-lines" className="mt-2">
+                        <ul id="order-lines" ref={linesRef} className="mt-2">
                             {lines.map(({ menuId, qty }) => {
                                 const item = menuById.get(menuId);
                                 const label = item?.name ?? (menuItems ? 'Menu tidak tersedia' : 'Memuat menu');
                                 return (
-                                    <li key={menuId} className="border-b-2 border-line py-4">
+                                    <li key={menuId} className="border-b border-line py-4">
                                         <div className="flex items-start justify-between gap-3">
                                             <h3 className="leading-6 font-semibold">{label}</h3>
                                             <button type="button" onClick={() => removeLine(menuId)} aria-label={`Hapus ${label} dari pesanan`} className="-mt-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white">
@@ -231,7 +242,7 @@ const Order = () => {
                                 aria-invalid={dateInvalid}
                                 className="field"
                             />
-                            <p id="event-date-help" className={`mt-1.5 text-sm ${dateInvalid ? 'font-semibold text-cabai-dark' : ''}`} role={dateInvalid ? 'alert' : undefined}>
+                            <p id="event-date-help" className={`mt-1.5 text-sm ${dateInvalid ? 'font-semibold text-accent-dark' : ''}`} role={dateInvalid ? 'alert' : undefined}>
                                 {dateInvalid
                                     ? `Pilih tanggal antara ${formatOrderDate(dateRange.min)} dan ${formatOrderDate(dateRange.max)}.`
                                     : `${formatOrderDate(date)}. Pesan paling lambat H-2.`}
@@ -241,14 +252,14 @@ const Order = () => {
                         {textField('phone', 'Nomor WhatsApp', { type: 'tel', autoComplete: 'tel', placeholder: '0812' })}
                     </div>
 
-                    <div className="sticky -bottom-6 -mx-6 mt-4 -mb-6 hidden bg-pandan px-6 pt-4 pb-6 lg:block">
+                    <div className="sticky -bottom-6 -mx-6 mt-4 -mb-6 hidden bg-surface px-6 pt-4 pb-6 lg:block">
                         {problem}
                         <div className="flex items-end justify-between gap-4">{total}{submit}</div>
                     </div>
                 </aside>
 
                 {lines.length > 0 ? (
-                    <div data-order-bar className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-white px-5 py-3 md:px-8 lg:hidden">
+                    <div data-order-bar className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white px-5 py-3 md:px-8 lg:hidden">
                         {problem}
                         <div className="flex items-center justify-between gap-4">{total}{submit}</div>
                     </div>
@@ -267,7 +278,7 @@ const OrderDialog = ({ dialog, summary, whatsAppUrl, onSend, onReopen, onFinish,
                 <dl className="mt-4 space-y-2 leading-6">
                     {summary.map(([label, value]) => (
                         <div key={label} className="flex justify-between gap-6">
-                            <dt className="text-daun-2">{label}</dt>
+                            <dt className="text-ink-2">{label}</dt>
                             <dd className="min-w-0 text-right font-semibold break-words tabular-nums">{value}</dd>
                         </div>
                     ))}
@@ -284,7 +295,7 @@ const OrderDialog = ({ dialog, summary, whatsAppUrl, onSend, onReopen, onFinish,
     const opened = dialog === 'opened';
     return (
         <Modal key="whatsapp" title={opened ? 'Satu langkah lagi' : 'WhatsApp belum terbuka'} onCancel={onClose}>
-            <p className="mt-3 leading-7 text-daun-2">
+            <p className="mt-3 leading-7 text-ink-2">
                 {opened
                     ? 'Tekan kirim di WhatsApp agar pesanan Anda kami terima. Kami membalas untuk konfirmasi.'
                     : 'Browser memblokir jendela baru. Buka WhatsApp lewat tombol di bawah. Pesanan Anda masih tersimpan.'}
@@ -294,7 +305,7 @@ const OrderDialog = ({ dialog, summary, whatsAppUrl, onSend, onReopen, onFinish,
                 <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer" onClick={onReopen} className={`btn ${opened ? 'btn-quiet' : 'btn-primary'}`}>
                     {opened ? 'Buka WhatsApp lagi' : 'Buka WhatsApp'}
                 </a>
-                <button type="button" onClick={onClose} className="btn hover:bg-kertas">Kembali ke pesanan</button>
+                <button type="button" onClick={onClose} className="btn hover:bg-surface">Kembali ke pesanan</button>
             </div>
         </Modal>
     );

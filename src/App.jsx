@@ -7,13 +7,13 @@ import PageEffects from './components/PageEffects';
 import NotFound from './pages/NotFound';
 import { About, Home, Menu, Order } from './routes';
 
-const loading = <p className="flex min-h-[60vh] items-center justify-center text-daun-2" role="status">Memuat halaman</p>;
+const loading = <p className="flex min-h-[60vh] items-center justify-center text-ink-2" role="status">Memuat halaman</p>;
 
 const App = () => (
   <ErrorBoundary>
     <BrowserRouter>
       <PageEffects />
-      <div className="flex min-h-screen flex-col selection:bg-kunyit">
+      <div className="flex min-h-screen flex-col selection:bg-accent selection:text-white">
         <Navbar />
         <main className="flex-1">
           <Suspense fallback={loading}>
