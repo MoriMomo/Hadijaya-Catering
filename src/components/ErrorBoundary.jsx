@@ -28,10 +28,10 @@ class ErrorBoundary extends React.Component {
         if (this.state.hasError) {
             return (
                 <div className="mx-auto flex min-h-screen max-w-lg flex-col items-start justify-center px-6 font-sans">
-                    <h1 className="text-5xl">Halaman ini bermasalah</h1>
-                    <p className="mt-3 leading-7 text-daun-2">Muat ulang halaman. Jika masih terjadi, kembali ke beranda atau hubungi kami lewat WhatsApp.</p>
+                    <h1 className="text-4xl">Halaman ini bermasalah</h1>
+                    <p className="mt-3 leading-7 text-ink-2">Muat ulang halaman. Jika masih terjadi, kembali ke beranda atau hubungi kami lewat WhatsApp.</p>
                     {import.meta.env.DEV && this.state.error && (
-                        <pre className="mt-6 max-h-60 w-full overflow-auto rounded-lg bg-kertas p-4 text-xs">
+                        <pre className="mt-6 max-h-60 w-full overflow-auto rounded-lg bg-surface p-4 text-xs">
                             {this.state.error.toString()}
                             {this.state.errorInfo && this.state.errorInfo.componentStack}
                         </pre>

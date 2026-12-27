@@ -1,29 +1,26 @@
 @import "tailwindcss";
 
 /*
- * Colors come from the food and the logo: pandan rice, banana leaf, chili, turmeric, box white.
- * Sansita (drawn for food packaging) is for headlines; Plus Jakarta Sans is for everything else.
+ * The food photos carry the color. Around them: the dark wood of the table in the main photo,
+ * neutrals tinted toward it, and one accent, the orange of the logo.
  */
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-display: "Sansita", "Plus Jakarta Sans", system-ui, sans-serif;
 
-  --color-pandan: #c5dc92;
-  --color-pandan-deep: #9fbb66;
-  --color-kertas: #f1f6e4;
-  --color-daun: #143d24;
-  --color-daun-2: #3d5646;
-  --color-cabai: #d42a1b;
-  --color-cabai-dark: #ad1d11;
-  --color-kunyit: #f7b718;
-  --color-line: #143d2426;
+  --color-wood: #1e130f;
+  --color-ink: #241814;
+  --color-ink-2: #62544e;
+  --color-surface: #f5f3f2;
+  --color-raised: #ebe7e5;
+  --color-accent: #c8401a;
+  --color-accent-dark: #a63213;
+  --color-line: #2418141f;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-duration: 150ms;
 
   --animate-enter: enter 250ms var(--ease-out) both;
-  --animate-serve: serve 420ms var(--ease-out) both;
 
   @keyframes enter {
     from {
@@ -32,13 +29,6 @@
     }
   }
 
-  /* A new side dish lands in its compartment. */
-  @keyframes serve {
-    from {
-      opacity: 0;
-      transform: scale(1.25) rotate(-6deg);
-    }
-  }
 }
 
 @layer base {
@@ -50,15 +40,14 @@
 
   body {
     background-color: white;
-    color: var(--color-daun);
+    color: var(--color-ink);
   }
 
   h1,
   h2 {
-    font-family: var(--font-display);
-    font-weight: 800;
-    line-height: 1.02;
-    letter-spacing: -0.01em;
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
 
@@ -74,7 +63,11 @@
 
   :is(a, button, input):focus-visible,
   label:has(input[type="radio"]:focus-visible) {
-    outline: 3px solid var(--color-daun);
+    outline: 2px solid var(--color-ink);
+  }
+
+  .bg-wood :is(a, button):focus-visible {
+    outline-color: white;
   }
 }
 
@@ -91,19 +84,15 @@
   }
 
   .btn {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold whitespace-nowrap transition-[color,background-color,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-lg px-5 font-semibold whitespace-nowrap transition-[color,background-color,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply bg-cabai text-white hover:bg-cabai-dark;
-  }
-
-  .btn-dark {
-    @apply bg-daun text-white hover:bg-daun-2;
+    @apply bg-accent text-white hover:bg-accent-dark;
   }
 
   .btn-quiet {
-    @apply bg-kertas text-daun hover:bg-pandan;
+    @apply bg-surface text-ink hover:bg-raised;
   }
 
   .btn-sm {
@@ -111,11 +100,11 @@
   }
 
   .field {
-    @apply h-12 w-full rounded-xl border-2 border-line bg-white px-4 text-daun transition-colors placeholder:text-daun-2 hover:border-daun-2 aria-invalid:border-cabai;
+    @apply h-12 w-full rounded-lg border border-line bg-white px-4 text-ink transition-colors placeholder:text-ink-2 hover:border-ink-2 aria-invalid:border-accent;
   }
 
   .chip {
-    @apply inline-flex h-10 shrink-0 items-center rounded-xl px-4 text-sm font-semibold whitespace-nowrap text-daun-2 transition-colors hover:bg-kertas aria-[current=true]:bg-daun aria-[current=true]:text-white aria-pressed:bg-daun aria-pressed:text-white;
+    @apply inline-flex h-10 shrink-0 items-center rounded-lg px-4 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors hover:text-ink aria-[current=true]:bg-surface aria-[current=true]:text-ink aria-pressed:bg-surface aria-pressed:text-ink;
   }
 }
 

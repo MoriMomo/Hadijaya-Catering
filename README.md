@@ -42,6 +42,7 @@ src/
   constants/          Company details, testimonials, partners
   features/menu/      Menu loading, validation and list
   pages/              Home, Menu, Order, About, NotFound
+  utils/motion.js     GSAP setup and the reduced-motion check
   pageMeta.js         Title and description of every page
   utils/              Order rules, form validation, dev error tracking
 ```
@@ -66,4 +67,4 @@ Vercel builds every pull request as a preview and deploys `main` to production. 
 
 ## Built with
 
-React 19, Vite 7, Tailwind CSS 4, React Router 7, Zod and Vitest.
+React 19, Vite 7, Tailwind CSS 4, React Router 7, GSAP, Zod and Vitest.

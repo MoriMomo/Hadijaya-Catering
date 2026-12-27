@@ -36,10 +36,10 @@ const Menu = () => {
 
     return (
         <>
-            <header className="bg-pandan">
-                <div className="wrap py-12 md:py-16">
-                    <h1 className="text-5xl md:text-7xl">Menu dan harga</h1>
-                    <p className="mt-4 max-w-xl text-lg leading-7">Harga per porsi. Minimal {MIN_PORTIONS} porsi untuk seluruh pesanan, boleh campur menu.</p>
+            <header>
+                <div className="wrap pt-12 pb-4 md:pt-20 md:pb-8">
+                    <h1 className="text-4xl md:text-6xl">Menu dan harga</h1>
+                    <p className="mt-4 max-w-xl text-lg leading-7 text-ink-2">Harga per porsi. Minimal {MIN_PORTIONS} porsi untuk seluruh pesanan, boleh campur menu.</p>
                 </div>
             </header>
 

@@ -16,9 +16,9 @@ const Modal = ({ title, onCancel, children }) => {
             ref={ref}
             onCancel={onCancel}
             aria-labelledby="modal-title"
-            className="m-auto w-[calc(100%-2.5rem)] max-w-sm animate-enter rounded-3xl bg-white p-6 text-daun backdrop:bg-daun/60"
+            className="m-auto w-[calc(100%-2.5rem)] max-w-sm animate-enter rounded-2xl bg-white p-6 text-ink backdrop:bg-wood/60"
         >
-            <h2 id="modal-title" className="text-3xl">{title}</h2>
+            <h2 id="modal-title" className="text-2xl">{title}</h2>
             {children}
         </dialog>
     );

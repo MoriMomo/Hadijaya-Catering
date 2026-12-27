@@ -22,7 +22,7 @@ const Navbar = () => {
             to={to}
             onClick={close}
             aria-current={current(to)}
-            className={`${className} flex items-center font-semibold text-daun-2 decoration-cabai decoration-3 underline-offset-8 transition-colors hover:text-daun aria-[current=page]:text-daun aria-[current=page]:underline`}
+            className={`${className} flex items-center font-medium text-ink-2 decoration-accent decoration-2 underline-offset-8 transition-colors hover:text-ink aria-[current=page]:text-ink aria-[current=page]:underline`}
         >
             {label}
         </PageLink>
@@ -43,16 +43,16 @@ const Navbar = () => {
 
                 <nav className="hidden items-center gap-8 md:flex" aria-label="Navigasi utama">
                     {links('h-10')}
-                    {whatsApp('flex h-10 items-center gap-2 font-semibold text-daun-2 transition-colors hover:text-daun', 'WhatsApp')}
+                    {whatsApp('flex h-10 items-center gap-2 font-medium text-ink-2 transition-colors hover:text-ink', 'WhatsApp')}
                     <PageLink to="/order" aria-current={current('/order')} className="btn btn-sm btn-primary">Pesan</PageLink>
                 </nav>
 
                 <div className="-mr-3 flex md:hidden">
-                    {whatsApp('flex size-12 items-center justify-center rounded-xl')}
+                    {whatsApp('flex size-12 items-center justify-center rounded-lg')}
                     <button
                         type="button"
                         onClick={() => setOpen(!open)}
-                        className="flex size-12 items-center justify-center rounded-xl"
+                        className="flex size-12 items-center justify-center rounded-lg"
                         aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
                         aria-expanded={open}
                         aria-controls="mobile-menu"
@@ -64,7 +64,7 @@ const Navbar = () => {
 
             {open ? (
                 <nav id="mobile-menu" aria-label="Navigasi utama" className="absolute inset-x-0 top-full flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto bg-white px-5 py-6 md:hidden">
-                    {links('h-14 font-display text-3xl font-extrabold')}
+                    {links('h-14 text-3xl font-medium')}
                     <PageLink to="/order" onClick={close} className="btn btn-primary mt-4">Pesan</PageLink>
                 </nav>
             ) : null}

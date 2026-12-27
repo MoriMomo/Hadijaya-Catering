@@ -1,6 +1,7 @@
 import PageLink from '@/components/PageLink';
 import { orderLink } from '@/utils/orderLink';
 import DishRow from './DishRow';
+import PackageRow from './PackageRow';
 import MenuError from './MenuError';
 import MenuSkeleton from './MenuSkeleton';
 import { MENU_CATEGORIES } from './menu.constants';
@@ -13,14 +14,15 @@ export default function MenuList({ menuState: { data, isLoading, isError, error,
 
   return MENU_CATEGORIES.map(({ id, label }) => {
     const items = byCategory.get(id);
+    const Row = id === 'paket' ? PackageRow : DishRow;
     return items ? (
       <section key={id} id={id} data-category className="mb-16 scroll-mt-36 lg:scroll-mt-24">
-        <h2 className="text-4xl">{label}</h2>
+        <h2 className="text-2xl md:text-3xl">{label}</h2>
         <ul className="mt-3 grid gap-x-12 md:grid-cols-2">
           {items.map((item) => (
-            <DishRow key={item.id} item={item}>
+            <Row key={item.id} item={item}>
               <PageLink to={orderLink(item.id)} aria-label={`Pesan ${item.name}`} className="btn btn-sm btn-quiet">Pesan</PageLink>
-            </DishRow>
+            </Row>
           ))}
         </ul>
       </section>
