@@ -1,22 +1,19 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { HelmetProvider } from 'react-helmet-async'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
-import './index.css' // <--- THIS LINE IS REQUIRED FOR TAILWIND TO WORK
-import { errorTracker } from './utils/errorTracker'
+import './index.css'
 
-// Initialize error tracking in development
-errorTracker.init();
-
-// Log 404 summary after 5 seconds (gives time for images to load)
+// Development only, so the tracker is left out of the public download.
 if (import.meta.env.DEV) {
-  setTimeout(() => errorTracker.logSummary(), 5000);
+  import('./utils/errorTracker').then(({ errorTracker }) => {
+    errorTracker.init();
+    // Give images time to load before listing the missing ones.
+    setTimeout(() => errorTracker.logSummary(), 5000);
+  });
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <HelmetProvider>
-      <App />
-    </HelmetProvider>
-  </React.StrictMode>,
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
 )

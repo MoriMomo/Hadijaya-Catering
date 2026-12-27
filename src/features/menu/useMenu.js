@@ -1,70 +1,43 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useSyncExternalStore } from 'react';
 import { MenuResponseSchema } from './menu.schema';
 
-const DEFAULT_MENU_ENDPOINT = '/data/menu.json';
+// One menu for the whole app: pages share it, so moving between them does not fetch again.
+let state = { data: null, isLoading: true, isError: false, error: null };
+let started = false;
+const listeners = new Set();
 
-export function useMenu(endpoint = DEFAULT_MENU_ENDPOINT) {
-  const [data, setData] = useState(null);
-  const [status, setStatus] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
-  const [error, setError] = useState(null);
-  const activeControllerRef = useRef(null);
+const setState = (next) => {
+  state = next;
+  listeners.forEach((listener) => listener());
+};
 
-  const load = useCallback(async (signal) => {
-    setStatus('loading');
-    setError(null);
+async function load() {
+  started = true;
+  if (!state.isLoading) setState({ data: null, isLoading: true, isError: false, error: null });
 
-    try {
-      const res = await fetch(endpoint, { signal });
-      if (!res.ok) {
-        throw new Error(`Gagal memuat data menu (HTTP ${res.status})`);
-      }
+  try {
+    const res = await fetch('/data/menu.json');
+    if (!res.ok) throw new Error(`Gagal memuat data menu (HTTP ${res.status})`);
 
-      const json = await res.json();
-
-      // Safe parse validation against Zod API contract
-      const parsed = MenuResponseSchema.safeParse(json);
-      if (!parsed.success) {
-        if (import.meta.env?.DEV) {
-          console.error('Menu schema mismatch:', parsed.error.flatten());
-        }
-        throw new Error('Format data menu tidak valid sesuai skema');
-      }
-
-      setData(parsed.data);
-      setStatus('success');
-    } catch (err) {
-      if (err.name === 'AbortError') return;
-      setError(err);
-      setStatus('error');
+    const parsed = MenuResponseSchema.safeParse(await res.json());
+    if (!parsed.success) {
+      if (import.meta.env?.DEV) console.error('Menu schema mismatch:', parsed.error.issues);
+      throw new Error('Format data menu tidak valid sesuai skema');
     }
-  }, [endpoint]);
+    setState({ data: parsed.data, isLoading: false, isError: false, error: null });
+  } catch (error) {
+    setState({ data: null, isLoading: false, isError: true, error });
+  }
+}
 
-  const refetch = useCallback(() => {
-    if (activeControllerRef.current) {
-      activeControllerRef.current.abort();
-    }
-    const controller = new AbortController();
-    activeControllerRef.current = controller;
-    return load(controller.signal);
-  }, [load]);
+const subscribe = (listener) => {
+  listeners.add(listener);
+  if (!started) load();
+  return () => listeners.delete(listener);
+};
 
-  useEffect(() => {
-    const controller = new AbortController();
-    activeControllerRef.current = controller;
-    load(controller.signal);
+const getState = () => state;
 
-    return () => {
-      controller.abort();
-    };
-  }, [load]);
-
-  return {
-    data,
-    status,
-    error,
-    isLoading: status === 'loading',
-    isError: status === 'error',
-    isSuccess: status === 'success',
-    refetch,
-  };
+export function useMenu() {
+  return { ...useSyncExternalStore(subscribe, getState, getState), refetch: load };
 }

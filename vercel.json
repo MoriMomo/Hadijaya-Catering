@@ -1,9 +1,14 @@
 {
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "proxy": {
+        "entrypoint": "proxy.js",
+        "matcher": "/order"
+    },
+    "trailingSlash": false,
     "rewrites": [
-        {
-            "source": "/((?!.*\\.).*)",
-            "destination": "/index.html"
-        }
+        { "source": "/menu", "destination": "/menu.html" },
+        { "source": "/order", "destination": "/order.html" },
+        { "source": "/about", "destination": "/about.html" }
     ],
     "headers": [
         {

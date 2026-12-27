@@ -5,6 +5,7 @@ import { ViteImageOptimizer } from 'vite-plugin-image-optimizer'
 import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 
+import { pages } from './build/pages.js'
 import { fileURLToPath, URL } from 'node:url'
 
 // https://vite.dev/config/
@@ -27,6 +28,7 @@ export default defineConfig({
       webp: { quality: 80 },
       svg: { multipass: true },
     }),
+    pages(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-32.png', 'apple-touch-icon.png', 'robots.txt'],
@@ -36,8 +38,8 @@ export default defineConfig({
         description: 'Nasi uduk hijau dan nasi box untuk kantor dan acara keluarga.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#f7f4ee',
-        theme_color: '#f7f4ee',
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
         icons: [
           {
             src: '/pwa-192.png',

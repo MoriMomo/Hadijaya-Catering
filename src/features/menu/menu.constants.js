@@ -1,5 +1,4 @@
-export const DEFAULT_MENU_CATEGORIES = [
-  { id: 'semua', label: 'Semua Menu' },
+export const MENU_CATEGORIES = [
   { id: 'paket', label: 'Paket Spesial' },
   { id: 'nasi', label: 'Nasi' },
   { id: 'daging', label: 'Daging' },
