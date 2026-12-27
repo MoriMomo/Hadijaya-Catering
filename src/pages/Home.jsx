@@ -1,121 +1,155 @@
-import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import { useState } from 'react';
+import NasiBox from '../components/box/NasiBox';
+import PageLink from '../components/PageLink';
+import Stepper from '../components/Stepper';
 import { COMPANY_INFO } from '../constants/data';
-import { useMenu, MenuError } from '@/features/menu';
-import HomeShowcase from '../components/HomeShowcase';
-import OptimizedImage from '../components/OptimizedImage';
-import { MIN_PORTIONS, formatCurrency } from '../utils/order';
+import { TESTIMONIALS, TRUSTED_PARTNERS } from '../constants/testimonials';
+import MenuError from '../features/menu/MenuError';
+import { packageContents, packageName } from '../features/menu/package';
+import { useMenu } from '../features/menu/useMenu';
+import { DEFAULT_QTY, MIN_PORTIONS, formatCurrency } from '../utils/order';
+import { orderLink } from '../utils/orderLink';
 
-const REASONS = [
-    { title: 'Rapat kecil sampai resepsi', desc: 'Nasi box untuk rapat kantor, prasmanan untuk acara besar instansi dan resepsi.' },
-    { title: 'Belanja H-1', desc: 'Bahan dibelanjakan sehari sebelum acara Anda. Tidak ada stok lama.' },
-    { title: 'Terdaftar di E-Order', desc: 'Administrasi untuk pengadaan instansi pemerintah sudah siap.' },
+const PARTNERS = [...TRUSTED_PARTNERS.companies, ...TRUSTED_PARTNERS.government];
+const CONFIRMED_TESTIMONIALS = TESTIMONIALS.filter(t => t.confirmed);
+
+const TIMELINE = [
+    { day: 'H-2', title: 'Pesanan masuk', desc: 'Paling lambat dua hari sebelum acara. Kami balas lewat WhatsApp untuk konfirmasi.' },
+    { day: 'H-1', title: 'Kami belanja', desc: 'Bahan dibelanjakan sehari sebelum acara Anda. Tidak ada stok lama.' },
+    { day: 'Hari H', title: 'Kotak siap', desc: 'Dimasak dan dikemas untuk acara Anda, dari rapat kecil sampai resepsi.' },
 ];
 
-const Home = () => {
+const Home = () => (
+    <>
+        <BoxBuilder />
+
+        <section className="wrap py-20 md:py-28">
+            <h2 className="max-w-2xl text-4xl md:text-6xl">Ini fotonya, dari dapur kami</h2>
+            <div className="mt-10 grid gap-4 md:grid-cols-[5fr_7fr] md:gap-6">
+                <img
+                    src="/images/hadijaya/makanan/paket/paket-c-nasi-uduk-ijo-ayam-goreng.webp"
+                    alt="Nasi box terbuka: nasi uduk ijo dalam daun pisang, ayam goreng serundeng, sayur, telur dan sambal"
+                    width={1140} height={1050} loading="lazy" decoding="async"
+                    className="aspect-[4/3] w-full rounded-3xl object-cover md:aspect-auto md:h-[30rem]"
+                />
+                <img
+                    src="/images/hadijaya/makanan/nasi-uduk-hijau-hero.webp"
+                    alt="Sepiring nasi uduk hijau dengan ayam, sambal, kerupuk, timun dan selada"
+                    width={1080} height={532} loading="lazy" decoding="async"
+                    className="aspect-[4/3] w-full rounded-3xl object-cover object-[60%_50%] md:aspect-auto md:h-[30rem]"
+                />
+            </div>
+            <p className="mt-5 max-w-xl leading-7 text-daun-2">
+                Hijaunya dari daun suji dan pandan. Lauk pendamping bisa berbeda dari foto, isi pastinya ada di daftar menu.
+            </p>
+        </section>
+
+        <section className="bg-kunyit">
+            <div className="wrap py-20 md:py-24">
+                <h2 className="text-4xl md:text-6xl">Dari pesan sampai acara</h2>
+                <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+                    {TIMELINE.map(({ day, title, desc }) => (
+                        <li key={day}>
+                            <p className="font-display text-6xl leading-none font-extrabold text-cabai-dark lg:text-7xl">{day}</p>
+                            <h3 className="mt-5 text-xl font-semibold">{title}</h3>
+                            <p className="mt-2 max-w-xs leading-7">{desc}</p>
+                        </li>
+                    ))}
+                </ol>
+            </div>
+        </section>
+
+        <section className="wrap grid items-center gap-12 py-20 md:grid-cols-[2fr_3fr] md:gap-20 md:py-28">
+            <div>
+                <h2 className="text-4xl md:text-5xl">Dipercaya oleh mereka</h2>
+                <p className="mt-5 max-w-sm leading-7 text-daun-2">Untuk instansi, kami terdaftar di E-Order sehingga administrasi pengadaannya sudah siap.</p>
+            </div>
+            <ul className="grid grid-cols-2 items-center gap-x-10 gap-y-10 sm:grid-cols-4">
+                {PARTNERS.map(({ name, logo }) => (
+                    <li key={name} className="flex h-14 items-center justify-center">
+                        <img src={logo} alt={name} loading="lazy" className="max-h-14 max-w-full object-contain" />
+                    </li>
+                ))}
+            </ul>
+        </section>
+
+        {CONFIRMED_TESTIMONIALS.length > 0 ? (
+            <section className="wrap pb-20 md:pb-28">
+                <h2 className="text-4xl md:text-5xl">Kata pelanggan</h2>
+                <ul className="mt-10 grid gap-10 md:grid-cols-3">
+                    {CONFIRMED_TESTIMONIALS.map(({ id, name, text }) => (
+                        <li key={id}>
+                            <blockquote className="text-lg leading-8">{text}</blockquote>
+                            <p className="mt-3 font-semibold">{name}</p>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        ) : null}
+
+        <section className="bg-pandan">
+            <div className="wrap flex flex-col items-start gap-8 py-16 md:flex-row md:items-center md:justify-between md:py-20">
+                <h2 className="max-w-xl text-4xl md:text-6xl">Butuh prasmanan? Tanya dulu saja</h2>
+                <a href={`https://wa.me/${COMPANY_INFO.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn btn-dark">Tanya lewat WhatsApp</a>
+            </div>
+        </section>
+    </>
+);
+
+/** The opening screen: pick a package, see what is in the box and what it costs. */
+const BoxBuilder = () => {
     const { data, isError, refetch } = useMenu();
+    const [selectedId, setSelectedId] = useState(null);
+    const [qty, setQty] = useState(DEFAULT_QTY);
+
     const packages = data?.filter(item => item.category === 'paket') ?? [];
+    const selected = packages.find(item => item.id === selectedId) ?? packages[0];
+    const portions = Number(qty) || 0;
 
     return (
-        <>
-            <Helmet>
-                <title>Hadijaya Catering - Nasi uduk hijau dan nasi box di Jakarta</title>
-            </Helmet>
-
-            <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 pt-10 pb-16 md:min-h-[min(44rem,calc(100dvh-4rem))] md:grid-cols-[5fr_6fr] md:gap-16 md:py-16">
-                <div className="animate-enter">
-                    <h1 className="text-4xl leading-[1.08] font-medium tracking-[-0.02em] text-balance lg:text-[56px]">
-                        Nasi uduk hijau untuk kantor dan acara keluarga
-                    </h1>
-                    <p className="mt-6 max-w-md text-lg leading-7 text-ink-2">
-                        Nasi box dan prasmanan dari dapur kami di Kebon Jeruk. Mulai {MIN_PORTIONS} porsi, pesan paling lambat H-2.
-                    </p>
-                    <div className="mt-8 flex flex-wrap gap-3">
-                        <Link to="/order" className="btn btn-primary">Pesan sekarang</Link>
-                        <Link to="/menu" className="btn btn-secondary">Lihat menu</Link>
-                    </div>
+        <section className="bg-pandan">
+            <div className="wrap grid gap-x-14 gap-y-8 pt-8 pb-14 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:py-10">
+                <div className="lg:row-start-2">
+                    <h1 className="text-[2.75rem] sm:text-6xl xl:text-7xl">Sekotak nasi uduk hijau, lengkap dengan lauknya</h1>
+                    <p className="mt-5 max-w-lg text-lg leading-7">Untuk kantor dan acara keluarga, dimasak di Kebon Jeruk. Mulai {MIN_PORTIONS} porsi.</p>
                 </div>
-                <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-raised md:aspect-auto md:h-full md:max-h-[34rem]">
-                    <OptimizedImage
-                        src="/images/hadijaya/makanan/nasi-uduk-hijau-hero.webp"
-                        className="size-full object-cover object-[60%_50%]"
-                        alt="Sepiring nasi uduk hijau dengan ayam, sambal, kerupuk, timun dan selada"
-                        priority
-                    />
+
+                <div className="mx-auto w-full max-w-[38rem] self-center lg:col-start-2 lg:row-span-4 lg:row-start-1">
+                    <NasiBox contents={selected ? packageContents(selected.desc) : []} label={selected ? `Isi ${packageName(selected.name).label}` : 'Isi kotak'} />
                 </div>
-            </section>
 
-            <section className="bg-leaf text-leaf-ink">
-                <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 md:grid-cols-2 md:gap-16 md:py-24">
-                    <figure className="md:sticky md:top-24 md:self-start">
-                        <div className="aspect-[38/35] overflow-hidden rounded-2xl">
-                            <OptimizedImage
-                                src="/images/hadijaya/makanan/paket/paket-c-nasi-uduk-ijo-ayam-goreng.webp"
-                                className="size-full object-cover"
-                                alt="Nasi box terbuka: nasi uduk ijo dalam daun pisang, ayam goreng serundeng, sayur, telur dan sambal"
-                            />
-                        </div>
-                        <figcaption className="mt-4 text-sm leading-5 text-leaf-ink-2">
-                            Nasi uduk ijo dan ayam goreng. Lauk pendamping bisa berbeda dari foto.
-                        </figcaption>
-                    </figure>
-
-                    <div>
-                        <h2 className="text-3xl leading-[1.15] font-medium text-balance md:text-4xl">Satu kotak, sudah lengkap</h2>
-                        {isError ? (
-                            <MenuError onRetry={refetch} />
-                        ) : (
-                            <ul className="mt-8 min-h-[34rem] border-t border-leaf-line sm:min-h-[30rem]" aria-busy={!data}>
-                                {packages.map(({ id, name, desc, price }) => (
-                                    <li key={id} className="border-b border-leaf-line py-6">
-                                        <h3 className="text-lg leading-6 font-medium">{name}</h3>
-                                        <p className="mt-2 text-sm leading-5 text-leaf-ink-2">{desc}</p>
-                                        <p className="mt-3 text-sm tabular-nums">
-                                            <span className="font-medium">{formatCurrency(price)} per porsi</span>
-                                            <span className="text-leaf-ink-2"> · {MIN_PORTIONS} porsi {formatCurrency(price * MIN_PORTIONS)}</span>
-                                        </p>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                        <Link to="/menu" className="btn mt-8 bg-leaf-ink text-leaf hover:bg-white">Lihat semua menu</Link>
-                    </div>
-                </div>
-            </section>
-
-            <HomeShowcase />
-
-            <section className="border-t border-line">
-                <div className="mx-auto max-w-6xl px-6 py-20 md:py-24">
-                    <h2 className="text-2xl font-medium">Cara dapur kami bekerja</h2>
-                    <dl className="mt-10 grid gap-10 md:grid-cols-3">
-                        {REASONS.map(({ title, desc }) => (
-                            <div key={title}>
-                                <dt className="text-lg font-medium">{title}</dt>
-                                <dd className="mt-2 max-w-xs leading-6 text-ink-2">{desc}</dd>
+                <div className="lg:row-start-3">
+                    {isError ? <MenuError onRetry={refetch} /> : (
+                        <>
+                            <fieldset className="min-h-[8.5rem]" aria-busy={!data}>
+                                <legend className="mb-3 font-semibold">Pilih lauknya</legend>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {packages.map(item => {
+                                        const { label, main } = packageName(item.name);
+                                        return (
+                                            <label key={item.id} className="cursor-pointer rounded-xl bg-white/45 px-4 py-2.5 transition-colors hover:bg-white/70 has-checked:bg-daun has-checked:text-white">
+                                                <input type="radio" name="paket" className="sr-only" checked={item.id === selected.id} onChange={() => setSelectedId(item.id)} aria-label={`${label}, ${main}, ${formatCurrency(item.price)} per porsi`} />
+                                                <span className="block leading-6 font-semibold">{main}</span>
+                                                <span className="block text-sm tabular-nums">{label}, {formatCurrency(item.price)}</span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </fieldset>
+                            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-4">
+                                <Stepper value={qty} onChange={setQty} min={MIN_PORTIONS} label="kotak" />
+                                <p className="min-w-40 font-display text-4xl leading-none font-extrabold tabular-nums" aria-live="polite">
+                                    {selected ? formatCurrency(selected.price * portions) : 'Memuat harga'}
+                                </p>
+                                <PageLink to={selected ? orderLink(selected.id, Math.max(portions, MIN_PORTIONS)) : '/order'} className="btn btn-primary max-sm:w-full">
+                                    Pesan {Math.max(portions, MIN_PORTIONS)} kotak
+                                </PageLink>
                             </div>
-                        ))}
-                    </dl>
+                        </>
+                    )}
                 </div>
-            </section>
-
-            <section className="border-t border-line">
-                <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-20 md:flex-row md:items-center md:justify-between md:py-24">
-                    <div className="max-w-xl">
-                        <h2 className="text-3xl leading-[1.15] font-medium text-balance md:text-4xl">Punya tanggal acara?</h2>
-                        <p className="mt-4 text-lg leading-7 text-ink-2">
-                            Susun pesanan dan lihat totalnya langsung, atau tanya dulu soal menu dan prasmanan.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-3">
-                        <Link to="/order" className="btn btn-primary">Pesan sekarang</Link>
-                        <a href={`https://wa.me/${COMPANY_INFO.whatsapp}`} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
-                            Tanya via WhatsApp
-                        </a>
-                    </div>
-                </div>
-            </section>
-        </>
+            </div>
+        </section>
     );
 };
 

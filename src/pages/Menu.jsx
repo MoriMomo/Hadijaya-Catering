@@ -1,71 +1,60 @@
-import { useState, useRef } from 'react';
-import { Helmet } from 'react-helmet-async';
-import { MenuList, useMenu, DEFAULT_MENU_CATEGORIES } from '@/features/menu';
+import { useEffect, useRef, useState } from 'react';
+import { MENU_CATEGORIES } from '../features/menu/menu.constants';
+import MenuList from '../features/menu/MenuList';
+import { useMenu } from '../features/menu/useMenu';
 import { MIN_PORTIONS } from '../utils/order';
 
+/** The category currently at the top of the screen. */
+function useCurrentCategory(ready) {
+    const [current, setCurrent] = useState(MENU_CATEGORIES[0].id);
+
+    useEffect(() => {
+        if (!ready) return undefined;
+        const sections = [...document.querySelectorAll('[data-category]')];
+        const update = () => {
+            const line = window.innerHeight * 0.3;
+            const passed = sections.findLast(section => section.getBoundingClientRect().top <= line);
+            setCurrent((passed ?? sections[0]).id);
+        };
+        window.addEventListener('scroll', update, { passive: true });
+        return () => window.removeEventListener('scroll', update);
+    }, [ready]);
+
+    return current;
+}
+
 const Menu = () => {
-    const [activeCategory, setActiveCategory] = useState('semua');
-    const scrollContainerRef = useRef(null);
-    const sectionRefs = useRef({});
     const menuState = useMenu();
-    const { data } = menuState;
+    const current = useCurrentCategory(Boolean(menuState.data));
+    const listRef = useRef(null);
 
-    // Scroll to category section
-    const scrollToCategory = (categoryId) => {
-        if (categoryId === 'semua') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-        }
-
-        const section = sectionRefs.current[categoryId];
-        if (section) {
-            const offset = 120; // Account for sticky nav
-            const top = section.offsetTop - offset;
-            window.scrollTo({ top, behavior: 'smooth' });
-        }
-    };
-
-    const handleCategoryClick = (categoryId) => {
-        setActiveCategory(categoryId);
-        if (activeCategory === 'semua' && categoryId !== 'semua') {
-            setTimeout(() => scrollToCategory(categoryId), 100);
-        }
-    };
+    // On phones the categories scroll sideways; keep the current one in view.
+    useEffect(() => {
+        const link = listRef.current.querySelector('[aria-current="true"]');
+        listRef.current.scrollTo({ left: link.parentElement.offsetLeft - 20 });
+    }, [current]);
 
     return (
         <>
-            <Helmet>
-                <title>Menu & Harga - Hadijaya Catering</title>
-                <meta name="description" content="Lihat menu lengkap Hadijaya Catering dengan berbagai pilihan paket dan harga terjangkau" />
-            </Helmet>
-
-            <div className="pb-24">
-                <header className="mx-auto max-w-6xl px-6 pt-16 pb-8">
-                    <h1 className="text-3xl leading-[1.15] font-medium md:text-4xl">Menu & Harga</h1>
-                    <p className="mt-3 text-ink-2">Harga per porsi. Minimal {MIN_PORTIONS} porsi untuk seluruh pesanan, boleh campur menu.</p>
-                </header>
-
-                <div className="sticky top-16 z-30 border-b border-line bg-paper">
-                    <div ref={scrollContainerRef} className="scrollbar-hide mx-auto flex max-w-6xl snap-x scroll-px-6 gap-1 overflow-x-auto px-6 py-3">
-                        {DEFAULT_MENU_CATEGORIES.map((cat) => {
-                            const count = data ? data.filter(item => item.category === cat.id).length : null;
-                            return (
-                                <button key={cat.id} type="button" onClick={() => handleCategoryClick(cat.id)} aria-pressed={activeCategory === cat.id} className="chip">
-                                    {cat.label}
-                                    {cat.id !== 'semua' && count !== null && <span className="ml-2 tabular-nums opacity-70">{count}</span>}
-                                </button>
-                            );
-                        })}
-                    </div>
+            <header className="bg-pandan">
+                <div className="wrap py-12 md:py-16">
+                    <h1 className="text-5xl md:text-7xl">Menu dan harga</h1>
+                    <p className="mt-4 max-w-xl text-lg leading-7">Harga per porsi. Minimal {MIN_PORTIONS} porsi untuk seluruh pesanan, boleh campur menu.</p>
                 </div>
+            </header>
 
-                <div className="mx-auto mt-10 max-w-6xl px-6">
-                    <MenuList
-                        activeCategory={activeCategory}
-                        onSelectCategory={setActiveCategory}
-                        sectionRefs={sectionRefs}
-                        menuState={menuState}
-                    />
+            <div className="wrap lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-14">
+                <nav aria-label="Kategori menu" className="sticky top-16 z-30 -mx-5 bg-white md:-mx-8 lg:mx-0 lg:self-start">
+                    <ul ref={listRef} className="scrollbar-hide relative flex gap-1 overflow-x-auto px-5 py-3 md:px-8 lg:flex-col lg:px-0 lg:py-12">
+                        {MENU_CATEGORIES.map(({ id, label }) => (
+                            <li key={id} className="shrink-0">
+                                <a href={`#${id}`} aria-current={current === id} className="chip lg:w-full">{label}</a>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+                <div className="pt-8 pb-10 lg:pt-12">
+                    <MenuList menuState={menuState} />
                 </div>
             </div>
         </>
@@ -73,4 +62,3 @@ const Menu = () => {
 };
 
 export default Menu;
-

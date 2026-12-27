@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, MessageCircle, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { COMPANY_INFO } from '../constants/data';
+import PageLink from './PageLink';
 
 const NAV_ITEMS = [
     { label: 'Beranda', to: '/' },
@@ -12,65 +14,60 @@ const Navbar = () => {
     const [open, setOpen] = useState(false);
     const { pathname } = useLocation();
     const close = () => setOpen(false);
+    const current = (to) => (pathname === to ? 'page' : undefined);
 
-    const links = (className) => NAV_ITEMS.map(({ label, to }) => {
-        const active = pathname === to;
-        return (
-            <Link
-                key={to}
-                to={to}
-                onClick={close}
-                aria-current={active ? 'page' : undefined}
-                className={`${className} flex items-center rounded-lg font-medium transition-colors ${active ? 'bg-raised text-ink' : 'text-ink-2 hover:text-ink'}`}
-            >
-                {label}
-            </Link>
-        );
-    });
+    const links = (className) => NAV_ITEMS.map(({ label, to }) => (
+        <PageLink
+            key={to}
+            to={to}
+            onClick={close}
+            aria-current={current(to)}
+            className={`${className} flex items-center font-semibold text-daun-2 decoration-cabai decoration-3 underline-offset-8 transition-colors hover:text-daun aria-[current=page]:text-daun aria-[current=page]:underline`}
+        >
+            {label}
+        </PageLink>
+    ));
 
-    const orderLink = (className) => (
-        <Link to="/order" onClick={close} aria-current={pathname === '/order' ? 'page' : undefined} className={`btn btn-primary ${className}`}>
-            Reservasi
-        </Link>
+    const whatsApp = (className, label) => (
+        <a href={`https://wa.me/${COMPANY_INFO.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="Chat WhatsApp" className={className}>
+            <MessageCircle size={22} aria-hidden="true" />{label}
+        </a>
     );
 
     return (
-        <header className="sticky top-0 z-50 border-b border-line bg-paper">
-            <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-                <Link to="/" onClick={close} className="rounded-lg">
-                    {/* The logo file has a white background; multiply lets the page show through. */}
-                    <img
-                        src="/images/hadijaya/makanan/hadijaya-catering-logo.webp"
-                        alt="Hadijaya Catering"
-                        width={96}
-                        height={48}
-                        className="h-12 w-24 object-contain mix-blend-multiply"
-                    />
-                </Link>
+        <header className="sticky top-0 z-50 bg-white">
+            <div className="wrap flex h-16 items-center justify-between">
+                <PageLink to="/" onClick={close} className="rounded-lg">
+                    <img src="/images/hadijaya/makanan/hadijaya-catering-logo.webp" alt="Hadijaya Catering" width={104} height={52} className="-ml-2 h-13 w-26 object-contain" />
+                </PageLink>
 
-                <nav className="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
-                    {links('h-10 px-4 text-sm')}
-                    {orderLink('btn-sm ml-3')}
+                <nav className="hidden items-center gap-8 md:flex" aria-label="Navigasi utama">
+                    {links('h-10')}
+                    {whatsApp('flex h-10 items-center gap-2 font-semibold text-daun-2 transition-colors hover:text-daun', 'WhatsApp')}
+                    <PageLink to="/order" aria-current={current('/order')} className="btn btn-sm btn-primary">Pesan</PageLink>
                 </nav>
 
-                <button
-                    type="button"
-                    onClick={() => setOpen(!open)}
-                    className="-mr-3 flex size-12 items-center justify-center rounded-lg text-ink md:hidden"
-                    aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-                    aria-expanded={open}
-                    aria-controls="mobile-menu"
-                >
-                    {open ? <X size={24} strokeWidth={1.5} aria-hidden="true" /> : <Menu size={24} strokeWidth={1.5} aria-hidden="true" />}
-                </button>
+                <div className="-mr-3 flex md:hidden">
+                    {whatsApp('flex size-12 items-center justify-center rounded-xl')}
+                    <button
+                        type="button"
+                        onClick={() => setOpen(!open)}
+                        className="flex size-12 items-center justify-center rounded-xl"
+                        aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                        aria-expanded={open}
+                        aria-controls="mobile-menu"
+                    >
+                        {open ? <X size={26} aria-hidden="true" /> : <Menu size={26} aria-hidden="true" />}
+                    </button>
+                </div>
             </div>
 
-            {open && (
-                <nav id="mobile-menu" aria-label="Navigasi utama" className="absolute inset-x-0 top-full flex h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto bg-paper px-6 py-6 md:hidden">
-                    {links('h-12 px-4 text-lg')}
-                    {orderLink('mt-4')}
+            {open ? (
+                <nav id="mobile-menu" aria-label="Navigasi utama" className="absolute inset-x-0 top-full flex h-[calc(100dvh-4rem)] flex-col gap-2 overflow-y-auto bg-white px-5 py-6 md:hidden">
+                    {links('h-14 font-display text-3xl font-extrabold')}
+                    <PageLink to="/order" onClick={close} className="btn btn-primary mt-4">Pesan</PageLink>
                 </nav>
-            )}
+            ) : null}
         </header>
     );
 };
