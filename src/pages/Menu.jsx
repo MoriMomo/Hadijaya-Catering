@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { MenuList, useMenu, DEFAULT_MENU_CATEGORIES } from '@/features/menu';
+import { MIN_PORTIONS } from '../utils/order';
 
 const Menu = () => {
     const [activeCategory, setActiveCategory] = useState('semua');
@@ -38,55 +39,27 @@ const Menu = () => {
                 <meta name="description" content="Lihat menu lengkap Hadijaya Catering dengan berbagai pilihan paket dan harga terjangkau" />
             </Helmet>
 
-            <div className="pt-16 pb-24 bg-[#FAF9F6] min-h-screen">
-                {/* Header */}
-                <div className="bg-[#FAF9F6] border-b border-stone-200/80 mb-8">
-                    <div className="max-w-7xl mx-auto px-6 py-8">
-                        <h1 className="text-3xl md:text-4xl font-serif font-bold text-slate-900 mb-2">
-                            Menu & Harga
-                        </h1>
-                        <p className="text-slate-600">
-                            Pilih kategori atau scroll untuk melihat semua menu
-                        </p>
+            <div className="pb-24">
+                <header className="mx-auto max-w-6xl px-6 pt-16 pb-8">
+                    <h1 className="text-3xl leading-[1.15] font-medium md:text-4xl">Menu & Harga</h1>
+                    <p className="mt-3 text-ink-2">Harga per porsi. Minimal {MIN_PORTIONS} porsi untuk seluruh pesanan, boleh campur menu.</p>
+                </header>
+
+                <div className="sticky top-16 z-30 border-b border-line bg-paper">
+                    <div ref={scrollContainerRef} className="scrollbar-hide mx-auto flex max-w-6xl snap-x scroll-px-6 gap-1 overflow-x-auto px-6 py-3">
+                        {DEFAULT_MENU_CATEGORIES.map((cat) => {
+                            const count = data ? data.filter(item => item.category === cat.id).length : null;
+                            return (
+                                <button key={cat.id} type="button" onClick={() => handleCategoryClick(cat.id)} aria-pressed={activeCategory === cat.id} className="chip">
+                                    {cat.label}
+                                    {cat.id !== 'semua' && count !== null && <span className="ml-2 tabular-nums opacity-70">{count}</span>}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
-                {/* Scrollable Category Chips - GOJEK STYLE */}
-                <div className="sticky top-16 z-40 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
-                    <div className="max-w-7xl mx-auto px-6 py-4">
-                        <div
-                            ref={scrollContainerRef}
-                            className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-2"
-                            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-                        >
-                            {DEFAULT_MENU_CATEGORIES.map((cat) => {
-                                const count = data ? data.filter(item => item.category === cat.id).length : null;
-                                return (
-                                    <button
-                                        key={cat.id}
-                                        onClick={() => handleCategoryClick(cat.id)}
-                                        className={`flex items-center gap-2 px-4 py-2.5 rounded-full font-medium text-sm whitespace-nowrap transition-all snap-start flex-shrink-0 ${activeCategory === cat.id
-                                            ? 'bg-accent-600 text-white shadow-md'
-                                            : 'bg-white text-slate-700 border border-stone-200 hover:bg-accent-50 hover:text-accent-700 hover:border-accent-200'
-                                            }`}
-                                        aria-pressed={activeCategory === cat.id}
-                                    >
-                                        <span className="text-lg">{cat.icon}</span>
-                                        <span>{cat.label}</span>
-                                        {cat.id !== 'semua' && count !== null && (
-                                            <span className="text-xs opacity-75">
-                                                ({count})
-                                            </span>
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Menu Display */}
-                <div className="max-w-7xl mx-auto px-6 mt-8">
+                <div className="mx-auto mt-10 max-w-6xl px-6">
                     <MenuList
                         activeCategory={activeCategory}
                         onSelectCategory={setActiveCategory}

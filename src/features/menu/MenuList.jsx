@@ -63,7 +63,7 @@ export default function MenuList({
   if (!data || data.length === 0) {
     return (
       <div className="text-center py-16">
-        <p className="text-slate-500 font-medium">Menu belum tersedia saat ini.</p>
+        <p className="text-ink-2">Menu belum tersedia saat ini.</p>
       </div>
     );
   }
@@ -81,37 +81,22 @@ export default function MenuList({
             }}
             className="scroll-mt-32"
           >
-            {/* Section Header */}
-            <div className="border-b-2 border-stone-300/80 pb-4 mb-6">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <span className="text-4xl bg-white w-14 h-14 rounded-2xl flex items-center justify-center shadow-xs border border-stone-200/80">
-                    {catData.icon}
-                  </span>
-                  <div>
-                    <h2 className="text-2xl font-serif font-bold text-slate-900 leading-none mb-1">
-                      {catData.label}
-                    </h2>
-                    <span className="text-sm text-slate-600 font-medium bg-stone-200/60 px-2.5 py-0.5 rounded-full">
-                      {catData.items.length} pilihan menu
-                    </span>
-                  </div>
-                </div>
-                {onSelectCategory && (
-                  <button
-                    onClick={() => onSelectCategory(catId)}
-                    aria-label={`Lihat semua ${catData.label}`}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 bg-primary-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-primary-950 transition shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
-                  >
-                    Lihat Semua
-                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+            <div className="mb-4 flex items-baseline justify-between gap-4">
+              <h2 className="text-xl font-medium">{catData.label}</h2>
+              {onSelectCategory && (
+                <button
+                  type="button"
+                  onClick={() => onSelectCategory(catId)}
+                  aria-label={`Lihat semua ${catData.label}`}
+                  className="flex h-10 items-center gap-1 rounded-lg text-sm font-medium text-ink-2 transition-colors hover:text-ink"
+                >
+                  Lihat semua
+                  <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              )}
             </div>
 
-            {/* Menu Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {catData.items.map((item) => (
                 <MenuCard key={item.id} item={item} />
               ))}
@@ -123,7 +108,7 @@ export default function MenuList({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {filteredData.map((item) => (
         <MenuCard key={item.id} item={item} />
       ))}

@@ -62,11 +62,11 @@ const OptimizedImage = ({
     const aspectStyle = width && height ? { aspectRatio: `${width}/${height}` } : undefined;
 
     return (
-        <div className="relative" style={aspectStyle}>
+        <div className="relative size-full" style={aspectStyle}>
             {isLoading && (
-                <div className={`${className} absolute inset-0 bg-slate-200 animate-pulse`} />
+                <div className={`${className} absolute inset-0 bg-raised`} />
             )}
-            <picture>
+            <picture className="contents">
                 {webpCandidate && <source srcSet={webpCandidate} type="image/webp" />}
                 <source srcSet={imgSrc} />
                 <img

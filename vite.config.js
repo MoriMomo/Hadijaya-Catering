@@ -33,11 +33,11 @@ export default defineConfig({
       manifest: {
         name: 'Hadijaya Catering',
         short_name: 'Hadijaya',
-        description: 'Nasi Uduk Hijau otentik untuk acara Anda. Pesan katering dengan mudah.',
+        description: 'Nasi uduk hijau dan nasi box untuk kantor dan acara keluarga.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#f97316',
+        background_color: '#f7f4ee',
+        theme_color: '#f7f4ee',
         icons: [
           {
             src: '/pwa-192.png',
