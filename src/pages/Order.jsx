@@ -1,4 +1,8 @@
-﻿import { validateName, validatePhone } from '../utils/validation';
+import { validateName, validatePhone } from '../utils/validation';
+import {
+    DEFAULT_QTY, MIN_PORTIONS, buildOrderMessage, buildWhatsAppUrl, formatCurrency,
+    formatOrderDate, getOrderDateRange, isOrderDateAllowed, parseQty,
+} from '../utils/order';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { AlertCircle, Calendar, Minus, Phone, Plus, Send, User } from 'lucide-react';
@@ -31,9 +35,9 @@ const Order = () => {
     const [errors, setErrors] = useState({ name: '', phone: '' });
     const [touched, setTouched] = useState({ name: false, phone: false });
 
-    const [dateWarning, setDateWarning] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [showSuccess, setShowSuccess] = useState(false);
+    const [formError, setFormError] = useState('');
+    // null | 'opened' | 'blocked' (the browser refused to open WhatsApp)
+    const [whatsAppStatus, setWhatsAppStatus] = useState(null);
     const [showConfirm, setShowConfirm] = useState(false);
     const idCounterRef = useRef(1);
 
@@ -57,10 +61,6 @@ const Order = () => {
         return [];
     });
 
-    const isFormValid = () => {
-        return !validateName(formData.name) && !validatePhone(formData.phone) && selectedDate && totalPortions >= 10;
-    };
-
     const handleField = (id, value) => {
         setFormData(prev => ({ ...prev, [id]: value }));
         if (touched[id]) {
@@ -76,26 +76,17 @@ const Order = () => {
         setErrors(prev => ({ ...prev, [id]: error }));
     };
 
-    const generateDateOptions = (days = 30, minOffsetDays = 2) => {
-        const opts = [];
-        const today = new Date();
-        const start = new Date(today);
-        start.setDate(today.getDate() + minOffsetDays);
-        for (let i = 0; i < days; i++) {
-            const d = new Date(start);
-            d.setDate(start.getDate() + i);
-            const iso = d.toISOString().slice(0, 10);
-            const display = d.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-            opts.push({ value: iso, label: display, year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() });
+    const dateRange = getOrderDateRange();
+    const [selectedDate, setSelectedDate] = useState(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('hadijaya-order-draft'))?.date;
+            if (isOrderDateAllowed(saved, dateRange)) return saved;
+        } catch (e) {
+            console.error('Error restoring draft date:', e);
         }
-        return opts;
-    };
-
-    const dateOptions = generateDateOptions(30, 2);
-    const [selectedYear, setSelectedYear] = useState(() => dateOptions.length ? String(dateOptions[0].year) : '');
-    const [selectedMonth, setSelectedMonth] = useState(() => dateOptions.length ? String(dateOptions[0].month) : '');
-    const [selectedDay, setSelectedDay] = useState(() => dateOptions.length ? String(dateOptions[0].day) : '');
-    const [selectedDate, setSelectedDate] = useState(() => dateOptions.length ? dateOptions[0].value : '');
+        return dateRange.min;
+    });
+    const dateInvalid = !isOrderDateAllowed(selectedDate, dateRange);
 
     const [activeCategory, setActiveCategory] = useState('paket');
 
@@ -111,13 +102,14 @@ const Order = () => {
     ];
 
     const addToOrder = (menuItem) => {
+        setFormError('');
         setOrderLines(prev => {
             const existing = prev.find(l => l.menuId === menuItem.id);
             if (existing) {
                 return prev.map(l => l.menuId === menuItem.id ? { ...l, qty: (Number(l.qty) || 0) + 1 } : l);
             }
             const nextId = ++idCounterRef.current;
-            return [...prev, { id: nextId, menuId: menuItem.id, qty: 10 }];
+            return [...prev, { id: nextId, menuId: menuItem.id, qty: DEFAULT_QTY }];
         });
     };
 
@@ -133,40 +125,8 @@ const Order = () => {
         localStorage.setItem('hadijaya-order-draft', JSON.stringify(draft));
     }, [orderLines, formData, selectedDate]);
 
-    const allowedDates = dateOptions;
-    const yearOptions = Array.from(new Set(allowedDates.map(d => d.year)));
-    const monthOptionsForYear = (y) => Array.from(new Set(allowedDates.filter(d => d.year === Number(y)).map(d => d.month)));
-    const dayOptionsForYearMonth = (y, m) => allowedDates.filter(d => d.year === Number(y) && d.month === Number(m)).map(d => ({ day: d.day, iso: d.value, label: d.label }));
-
-    const handleYearChange = (y) => {
-        setSelectedYear(y);
-        const months = monthOptionsForYear(y);
-        const m = months[0];
-        setSelectedMonth(String(m));
-        const days = dayOptionsForYearMonth(y, m);
-        setSelectedDay(String(days[0].day));
-        setSelectedDate(days[0].iso);
-        setDateWarning(false);
-    };
-
-    const handleMonthChange = (m) => {
-        setSelectedMonth(m);
-        const days = dayOptionsForYearMonth(selectedYear, m);
-        setSelectedDay(String(days[0].day));
-        setSelectedDate(days[0].iso);
-        setDateWarning(false);
-    };
-
-    const handleDayChange = (d) => {
-        setSelectedDay(d);
-        const found = allowedDates.find(x => x.year === Number(selectedYear) && x.month === Number(selectedMonth) && x.day === Number(d));
-        if (found) setSelectedDate(found.value);
-        setDateWarning(false);
-    };
-
-
-
     const updateLine = (id, patch) => {
+        setFormError('');
         setOrderLines(prev => prev.map(l => l.id === id ? { ...l, ...patch } : l));
     };
 
@@ -175,7 +135,7 @@ const Order = () => {
     };
 
     const incrementQty = (id) => {
-        updateLine(id, { qty: (orderLines.find(l => l.id === id)?.qty || 0) + 1 });
+        updateLine(id, { qty: Math.min(9999, (orderLines.find(l => l.id === id)?.qty || 0) + 1) });
     };
 
     const decrementQty = (id) => {
@@ -197,70 +157,69 @@ const Order = () => {
         );
     }, [orderLines, menuMap]);
 
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('id-ID', {
-            style: 'currency',
-            currency: 'IDR',
-            minimumFractionDigits: 0
-        }).format(amount);
-    };
-
-    const clearDraft = () => {
-        localStorage.removeItem('hadijaya-order-draft');
-    };
+    const whatsAppUrl = buildWhatsAppUrl(COMPANY_INFO.whatsapp, buildOrderMessage({
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        date: selectedDate,
+        lines: orderLines.map(l => {
+            const menu = menuMap.get(Number(l.menuId));
+            return { name: menu?.name || 'Item', price: menu?.price || 0, qty: Number(l.qty) || 0 };
+        }),
+    }));
 
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        // Final validation
         const nameError = validateName(formData.name);
         const phoneError = validatePhone(formData.phone);
 
         if (nameError || phoneError) {
             setErrors({ name: nameError, phone: phoneError });
             setTouched({ name: true, phone: true });
+            setFormError('Lengkapi nama dan nomor WhatsApp.');
+            document.getElementById(nameError ? 'name' : 'phone')?.focus();
             return;
         }
 
-        if (!selectedDate) {
-            alert('Pilih tanggal acara.');
+        if (dateInvalid) {
+            setFormError('Pilih tanggal acara yang tersedia.');
+            document.getElementById('event-date')?.focus();
             return;
         }
 
-        const validDate = allowedDates.find(d => d.value === selectedDate);
-        if (!validDate) {
-            setDateWarning(true);
-            alert('Tanggal tidak tersedia. Pilih tanggal lain (pemesanan minimal H-2).');
+        if (orderLines.some(l => !Number(l.qty))) {
+            setFormError('Isi jumlah porsi untuk setiap menu.');
             return;
         }
 
-        if (totalPortions < 10) {
-            alert('Total porsi minimal 10 (gabungan semua item).');
+        if (totalPortions < MIN_PORTIONS) {
+            setFormError(`Minimal ${MIN_PORTIONS} porsi (gabungan semua menu).`);
             return;
         }
 
+        if (orderLines.some(l => !menuMap.has(Number(l.menuId)))) {
+            setFormError('Data menu belum termuat. Muat ulang menu lalu coba lagi.');
+            return;
+        }
+
+        setFormError('');
         setShowConfirm(true);
     };
 
     const confirmSubmit = () => {
+        // Must run directly in the click handler, otherwise browsers block the new tab.
+        const opened = window.open(whatsAppUrl, '_blank');
+        if (opened) opened.opener = null;
         setShowConfirm(false);
-        setIsSubmitting(true);
+        setWhatsAppStatus(opened ? 'opened' : 'blocked');
+    };
 
-        const linesText = orderLines.map(l => {
-            const menu = menuMap.get(Number(l.menuId)) || {};
-            const linePrice = (menu.price || 0) * l.qty;
-            return `- ${menu.name || 'Item'}: ${l.qty} porsi @ ${formatCurrency(menu.price || 0)} = ${formatCurrency(linePrice)}`;
-        }).join('%0A');
-
-        const message = `Halo Hadijaya Catering,%0A%0ASaya ingin memesan untuk:%0A- Nama: ${encodeURIComponent(formData.name)}%0A- No HP: ${encodeURIComponent(formData.phone)}%0A- Tanggal: ${selectedDate}%0A%0ADaftar Pesanan:%0A${linesText}%0A%0ATotal porsi: ${totalPortions}%0AEstimasi Total: ${formatCurrency(totalPrice)}%0A%0AMohon konfirmasi ketersediaan dan harga final. Terima kasih.`;
-
-        setTimeout(() => {
-            window.open(`https://wa.me/${COMPANY_INFO.whatsapp}?text=${message}`, '_blank');
-            setIsSubmitting(false);
-            setShowSuccess(true);
-            clearDraft();
-            setTimeout(() => setShowSuccess(false), 4000);
-        }, 800);
+    const finishOrder = () => {
+        setWhatsAppStatus(null);
+        setOrderLines([]);
+        setFormData({ name: '', phone: '' });
+        setTouched({ name: false, phone: false });
+        setErrors({ name: '', phone: '' });
     };
 
     return (
@@ -273,13 +232,45 @@ const Order = () => {
                 <meta property="og:type" content="website" />
             </Helmet>
 
-            {/* Success Message */}
-            {showSuccess && (
+            {/* WhatsApp hand-off: the order is only sent once the customer presses send there */}
+            {whatsAppStatus && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-6">
-                    <div className="bg-white rounded-2xl p-8 text-center max-w-sm shadow-2xl">
-                        <div className="text-5xl mb-4">✅</div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">Pesanan Terkirim!</h3>
-                        <p className="text-slate-600">Tim kami akan segera menghubungi Anda via WhatsApp untuk konfirmasi.</p>
+                    <div role="dialog" aria-modal="true" aria-labelledby="whatsapp-title" className="bg-white rounded-2xl p-8 text-center max-w-sm shadow-2xl">
+                        <h3 id="whatsapp-title" className="text-xl font-bold text-slate-900 mb-2">
+                            {whatsAppStatus === 'opened' ? 'Satu langkah lagi' : 'WhatsApp belum terbuka'}
+                        </h3>
+                        <p className="text-slate-600 mb-6">
+                            {whatsAppStatus === 'opened'
+                                ? 'Tekan kirim di WhatsApp agar pesanan Anda kami terima. Tim kami akan membalas untuk konfirmasi.'
+                                : 'Browser memblokir jendela baru. Buka WhatsApp lewat tombol di bawah. Pesanan Anda masih tersimpan.'}
+                        </p>
+                        <div className="flex flex-col gap-3">
+                            <a
+                                href={whatsAppUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => setWhatsAppStatus('opened')}
+                                className={`px-4 py-2 rounded-lg font-medium transition ${whatsAppStatus === 'opened' ? '!text-orange-700 hover:underline' : 'bg-orange-600 !text-white hover:bg-orange-700'}`}
+                            >
+                                {whatsAppStatus === 'opened' ? 'Buka WhatsApp lagi' : 'Buka WhatsApp'}
+                            </a>
+                            {whatsAppStatus === 'opened' && (
+                                <button
+                                    type="button"
+                                    onClick={finishOrder}
+                                    className="px-4 py-2 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 transition"
+                                >
+                                    Sudah saya kirim
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setWhatsAppStatus(null)}
+                                className="px-4 py-2 text-slate-600 rounded-lg font-medium hover:bg-slate-100 transition"
+                            >
+                                Kembali ke pesanan
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
@@ -291,7 +282,7 @@ const Order = () => {
                         <h3 className="text-lg font-bold text-slate-900 mb-4">Konfirmasi Pesanan</h3>
                         <p className="text-slate-600 mb-2"><strong>Nama:</strong> {formData.name}</p>
                         <p className="text-slate-600 mb-2"><strong>No. WhatsApp:</strong> {formData.phone}</p>
-                        <p className="text-slate-600 mb-2"><strong>Tanggal:</strong> {selectedDate}</p>
+                        <p className="text-slate-600 mb-2"><strong>Tanggal:</strong> {formatOrderDate(selectedDate)}</p>
                         <p className="text-slate-600 mb-4"><strong>Total Porsi:</strong> {totalPortions}</p>
                         <p className="text-lg font-bold text-orange-700 mb-6">Estimasi: {formatCurrency(totalPrice)}</p>
                         <p className="text-sm text-slate-500 mb-6">Apakah pesanan Anda sudah benar?</p>
@@ -375,52 +366,26 @@ const Order = () => {
 
                         {/* Date Picker */}
                         <div className="space-y-2">
-                            <div className="flex items-baseline justify-between">
-                                <label className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                                    <Calendar className="w-4 h-4" /> Tanggal Acara
-                                </label>
-                                <p className="text-xs text-slate-500">Catatan: Pemesanan minimal H-2</p>
-                            </div>
-
-                            <div className="grid grid-cols-3 gap-3">
-                                <select
-                                    value={selectedYear}
-                                    onChange={(e) => handleYearChange(e.target.value)}
-                                    aria-label="Pilih tahun"
-                                    className="w-full bg-slate-50 border-0 border-b-2 px-3 py-2 text-slate-900 focus:ring-0 focus:border-orange-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                                >
-                                    {yearOptions.map(y => <option key={y} value={y}>{y}</option>)}
-                                </select>
-
-                                <select
-                                    value={selectedMonth}
-                                    onChange={(e) => handleMonthChange(e.target.value)}
-                                    aria-label="Pilih bulan"
-                                    className="w-full bg-slate-50 border-0 border-b-2 px-3 py-2 text-slate-900 focus:ring-0 focus:border-orange-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                                >
-                                    {(monthOptionsForYear(selectedYear) || []).map(m => {
-                                        const monthName = new Date(Number(selectedYear), m - 1, 1).toLocaleString('id-ID', { month: 'long' });
-                                        return <option key={m} value={m}>{monthName}</option>;
-                                    })}
-                                </select>
-
-                                <select
-                                    value={selectedDay}
-                                    onChange={(e) => handleDayChange(e.target.value)}
-                                    aria-label="Pilih hari"
-                                    className="w-full bg-slate-50 border-0 border-b-2 px-3 py-2 text-slate-900 focus:ring-0 focus:border-orange-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                                >
-                                    {(dayOptionsForYearMonth(selectedYear, selectedMonth) || []).map(d => (
-                                        <option key={d.iso} value={d.day}>{new Date(d.iso).toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit' })}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            {dateWarning && (
-                                <p className="text-red-500 text-xs mt-2 flex items-center gap-1" role="alert">
-                                    <AlertCircle className="w-3 h-3" /> Tanggal harus minimal H-2 dari hari ini.
-                                </p>
-                            )}
+                            <label htmlFor="event-date" className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                                <Calendar className="w-4 h-4" /> Tanggal Acara
+                            </label>
+                            <input
+                                type="date"
+                                id="event-date"
+                                required
+                                value={selectedDate}
+                                min={dateRange.min}
+                                max={dateRange.max}
+                                onChange={(e) => { setSelectedDate(e.target.value); setFormError(''); }}
+                                aria-describedby="event-date-help"
+                                aria-invalid={dateInvalid}
+                                className={`w-full bg-slate-50 border-0 border-b-2 ${dateInvalid ? 'border-red-500' : 'border-slate-200'} px-4 py-3 text-slate-900 focus:border-orange-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}
+                            />
+                            <p id="event-date-help" className={`text-xs ${dateInvalid ? 'text-red-500' : 'text-slate-500'}`} role={dateInvalid ? 'alert' : undefined}>
+                                {dateInvalid
+                                    ? `Pilih tanggal antara ${formatOrderDate(dateRange.min)} dan ${formatOrderDate(dateRange.max)}.`
+                                    : `${formatOrderDate(selectedDate)}. Pemesanan minimal H-2.`}
+                            </p>
                         </div>
 
                         {/* Menu Selection Section */}
@@ -478,8 +443,8 @@ const Order = () => {
 
                                                  <div className="flex flex-col justify-between flex-grow min-w-0">
                                                      <div>
-                                                         <div className="flex justify-between items-start gap-2 mb-1">
-                                                             <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate pr-4">{item.name}</h4>
+                                                         <div className="flex flex-col items-start gap-1 mb-1">
+                                                             <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-tight">{item.name}</h4>
                                                              <p className="text-orange-600 font-bold text-xs sm:text-sm whitespace-nowrap bg-orange-50 px-2 py-0.5 rounded-lg shrink-0">{formatCurrency(item.price)}</p>
                                                          </div>
                                                          <p className="text-slate-500 text-xs line-clamp-2 leading-relaxed mb-3">{item.desc}</p>
@@ -536,6 +501,7 @@ const Order = () => {
                                             <div key={line.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition flex gap-4">
                                                 <div className="w-16 h-16 rounded-xl bg-slate-50 overflow-hidden shrink-0 border border-slate-100 hidden sm:flex items-center justify-center">
                                                      <OptimizedImage
+                                                         key={menu?.img}
                                                          src={menu?.img}
                                                          fallback={menu?.fallbackImg}
                                                          className="w-full h-full object-cover"
@@ -545,7 +511,7 @@ const Order = () => {
 
                                                 <div className="flex-1">
                                                     <div className="flex justify-between items-start mb-2">
-                                                        <h4 className="font-bold text-slate-900 text-base line-clamp-2 leading-tight">{menu?.name}</h4>
+                                                        <h4 className="font-bold text-slate-900 text-base leading-tight">{menu?.name}</h4>
                                                         <div className="text-right pl-2">
                                                             <div className="font-bold text-slate-900 text-sm">{formatCurrency(lineTotal)}</div>
                                                             <div className="text-[10px] text-slate-400">@ {formatCurrency(menu?.price || 0)}</div>
@@ -572,7 +538,16 @@ const Order = () => {
                                                             >
                                                                 <Minus className="w-3 h-3" aria-hidden="true" />
                                                             </button>
-                                                            <span className="w-6 text-center text-sm font-bold text-slate-900" aria-live="polite" aria-atomic="true">{line.qty}</span>
+                                                            <input
+                                                                type="text"
+                                                                inputMode="numeric"
+                                                                value={line.qty}
+                                                                onChange={(e) => updateLine(line.id, { qty: parseQty(e.target.value) })}
+                                                                onFocus={(e) => e.target.select()}
+                                                                onBlur={() => { if (!Number(line.qty)) updateLine(line.id, { qty: 1 }); }}
+                                                                aria-label={`Jumlah porsi ${menu?.name || 'item'}`}
+                                                                className="w-14 h-7 bg-white rounded text-center text-sm font-bold text-slate-900 border border-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                                                            />
                                                             <button
                                                                 type="button"
                                                                 onClick={() => incrementQty(line.id)}
@@ -592,6 +567,11 @@ const Order = () => {
 
                             {/* Sticky Bottom Action Bar */}
                             <div className={`fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-200 shadow-[0_-5px_20px_rgba(0,0,0,0.05)] z-40 transition-transform duration-300 ${orderLines.length > 0 ? 'translate-y-0' : 'translate-y-full'}`}>
+                                {formError && (
+                                    <p className="max-w-3xl mx-auto text-red-600 text-xs mb-2 flex items-center gap-1" role="alert">
+                                        <AlertCircle className="w-3 h-3 shrink-0" /> {formError}
+                                    </p>
+                                )}
                                 <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
                                     <div className="flex flex-col">
                                         <span className="text-xs text-slate-500 font-medium">Est. Total ({totalPortions} Porsi)</span>
@@ -599,27 +579,15 @@ const Order = () => {
                                     </div>
                                     <button
                                         type="submit"
-                                        disabled={!isFormValid() || isSubmitting}
-                                        title={!isFormValid() ? "Lengkapi formulir dan pastikan pesanan minimal 10 porsi" : "Kirim Pesanan"}
-                                        className={`px-6 py-3 rounded-xl font-bold shadow-lg transition flex items-center gap-2 ${!isFormValid() || isSubmitting
-                                            ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                                            : 'bg-orange-600 text-white hover:bg-orange-700 active:scale-95'
-                                            }`}
+                                        disabled={orderLines.length === 0}
+                                        className="px-6 py-3 rounded-xl font-bold shadow-lg transition flex items-center gap-2 bg-orange-600 text-white hover:bg-orange-700 active:scale-95"
                                     >
-                                        {isSubmitting ? (
-                                            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                        ) : (
-                                            <>
-                                                Kirim Pesanan <Send className="w-4 h-4" />
-                                            </>
-                                        )}
+                                        Kirim Pesanan <Send className="w-4 h-4" />
                                     </button>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Hidden Desktop Submit Button (Optional, if we want to keep one inline for desktop) */}
-                        {/* We rely on the sticky footer for simplicity now, but you could keep a static one for large screens if preferred */}
                     </form>
                 </div>
             </div>
