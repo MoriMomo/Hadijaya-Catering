@@ -37,9 +37,9 @@ const Home = () => {
                 </div>
                 <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-raised md:aspect-auto md:h-full md:max-h-[34rem]">
                     <OptimizedImage
-                        src="/images/hadijaya/makanan/jumbotron-dish.webp"
-                        className="size-full object-cover object-[45%_100%]"
-                        alt="Sepiring nasi uduk hijau dengan ayam, sambal, kerupuk, timun dan selada, di samping besek Hadijaya Catering"
+                        src="/images/hadijaya/makanan/nasi-uduk-hijau-hero.webp"
+                        className="size-full object-cover object-[60%_50%]"
+                        alt="Sepiring nasi uduk hijau dengan ayam, sambal, kerupuk, timun dan selada"
                         priority
                     />
                 </div>
