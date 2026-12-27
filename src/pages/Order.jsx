@@ -7,11 +7,16 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { COMPANY_INFO } from '../constants/data';
-import { useMenu, MenuError, MenuSkeleton } from '@/features/menu';
+import { useMenu, DEFAULT_MENU_CATEGORIES, MenuError, MenuSkeleton } from '@/features/menu';
+import Modal from '../components/Modal';
 import OptimizedImage from '../components/OptimizedImage';
 
+const CATEGORIES = DEFAULT_MENU_CATEGORIES.filter(cat => cat.id !== 'semua');
+
 const Order = () => {
-    const { data: menuData, isLoading: menuLoading, isError: menuError, error: menuErrorObj, refetch: refetchMenu } = useMenu();
+    const { data: menuData, isError: menuError, error: menuErrorObj, refetch: refetchMenu } = useMenu();
+
+    const menuLoading = !menuData && !menuError;
 
     // Validated menu list (empty until fetch resolves) and id -> item lookup.
     const menuItems = useMemo(() => menuData || [], [menuData]);
@@ -89,17 +94,6 @@ const Order = () => {
     const dateInvalid = !isOrderDateAllowed(selectedDate, dateRange);
 
     const [activeCategory, setActiveCategory] = useState('paket');
-
-    const categories = [
-        { id: 'paket', label: 'Paket Hemat' },
-        { id: 'nasi', label: 'Nasi' },
-        { id: 'ayam', label: 'Olahan Ayam' },
-        { id: 'daging', label: 'Olahan Daging' },
-        { id: 'tahu-tempe', label: 'Tahu & Tempe' },
-        { id: 'telur', label: 'Olahan Telur' },
-        { id: 'sambel', label: 'Aneka Sambal' },
-        { id: 'snack', label: 'Snack & Tambahan' }
-    ];
 
     const addToOrder = (menuItem) => {
         setFormError('');
@@ -198,7 +192,9 @@ const Order = () => {
         }
 
         if (orderLines.some(l => !menuMap.has(Number(l.menuId)))) {
-            setFormError('Data menu belum termuat. Muat ulang menu lalu coba lagi.');
+            setFormError(menuData
+                ? 'Ada menu yang sudah tidak tersedia. Hapus dari pesanan lalu coba lagi.'
+                : 'Data menu belum termuat. Muat ulang menu lalu coba lagi.');
             return;
         }
 
@@ -234,60 +230,56 @@ const Order = () => {
 
             {/* WhatsApp hand-off: the order is only sent once the customer presses send there */}
             {whatsAppStatus && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-6">
-                    <div role="dialog" aria-modal="true" aria-labelledby="whatsapp-title" className="w-full max-w-sm animate-enter rounded-2xl bg-card p-6">
-                        <h2 id="whatsapp-title" className="text-xl font-medium">
-                            {whatsAppStatus === 'opened' ? 'Satu langkah lagi' : 'WhatsApp belum terbuka'}
-                        </h2>
-                        <p className="mt-2 leading-6 text-ink-2">
-                            {whatsAppStatus === 'opened'
-                                ? 'Tekan kirim di WhatsApp agar pesanan Anda kami terima. Tim kami akan membalas untuk konfirmasi.'
-                                : 'Browser memblokir jendela baru. Buka WhatsApp lewat tombol di bawah. Pesanan Anda masih tersimpan.'}
-                        </p>
-                        <div className="mt-6 flex flex-col gap-2">
-                            {whatsAppStatus === 'opened' && (
-                                <button type="button" onClick={finishOrder} className="btn btn-primary">Sudah saya kirim</button>
-                            )}
-                            <a
-                                href={whatsAppUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => setWhatsAppStatus('opened')}
-                                className={`btn ${whatsAppStatus === 'opened' ? 'btn-secondary' : 'btn-primary'}`}
-                            >
-                                {whatsAppStatus === 'opened' ? 'Buka WhatsApp lagi' : 'Buka WhatsApp'}
-                            </a>
-                            <button type="button" onClick={() => setWhatsAppStatus(null)} className="btn text-ink-2 hover:bg-raised">Kembali ke pesanan</button>
-                        </div>
+                <Modal
+                    key="whatsapp"
+                    title={whatsAppStatus === 'opened' ? 'Satu langkah lagi' : 'WhatsApp belum terbuka'}
+                    onCancel={() => setWhatsAppStatus(null)}
+                >
+                    <p className="mt-2 leading-6 text-ink-2">
+                        {whatsAppStatus === 'opened'
+                            ? 'Tekan kirim di WhatsApp agar pesanan Anda kami terima. Tim kami akan membalas untuk konfirmasi.'
+                            : 'Browser memblokir jendela baru. Buka WhatsApp lewat tombol di bawah. Pesanan Anda masih tersimpan.'}
+                    </p>
+                    <div className="mt-6 flex flex-col gap-2">
+                        {whatsAppStatus === 'opened' && (
+                            <button type="button" onClick={finishOrder} className="btn btn-primary">Sudah saya kirim</button>
+                        )}
+                        <a
+                            href={whatsAppUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setWhatsAppStatus('opened')}
+                            className={`btn ${whatsAppStatus === 'opened' ? 'btn-secondary' : 'btn-primary'}`}
+                        >
+                            {whatsAppStatus === 'opened' ? 'Buka WhatsApp lagi' : 'Buka WhatsApp'}
+                        </a>
+                        <button type="button" onClick={() => setWhatsAppStatus(null)} className="btn text-ink-2 hover:bg-raised">Kembali ke pesanan</button>
                     </div>
-                </div>
+                </Modal>
             )}
 
             {/* Confirmation Modal */}
             {showConfirm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-6">
-                    <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-sm animate-enter rounded-2xl bg-card p-6">
-                        <h2 id="confirm-title" className="text-xl font-medium">Pesanan sudah benar?</h2>
-                        <dl className="mt-4 space-y-2 text-sm leading-6">
-                            {[
-                                ['Nama', formData.name],
-                                ['WhatsApp', formData.phone],
-                                ['Tanggal', formatOrderDate(selectedDate)],
-                                ['Total porsi', totalPortions],
-                                ['Estimasi', formatCurrency(totalPrice)],
-                            ].map(([label, value]) => (
-                                <div key={label} className="flex justify-between gap-6">
-                                    <dt className="text-ink-2">{label}</dt>
-                                    <dd className="min-w-0 text-right font-medium break-words tabular-nums">{value}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                        <div className="mt-6 flex flex-col gap-2">
-                            <button type="button" onClick={confirmSubmit} className="btn btn-primary">Kirim via WhatsApp</button>
-                            <button type="button" onClick={() => setShowConfirm(false)} className="btn btn-secondary">Batal</button>
-                        </div>
+                <Modal key="confirm" title="Pesanan sudah benar?" onCancel={() => setShowConfirm(false)}>
+                    <dl className="mt-4 space-y-2 text-sm leading-6">
+                        {[
+                            ['Nama', formData.name],
+                            ['WhatsApp', formData.phone],
+                            ['Tanggal', formatOrderDate(selectedDate)],
+                            ['Total porsi', totalPortions],
+                            ['Estimasi', formatCurrency(totalPrice)],
+                        ].map(([label, value]) => (
+                            <div key={label} className="flex justify-between gap-6">
+                                <dt className="text-ink-2">{label}</dt>
+                                <dd className="min-w-0 text-right font-medium break-words tabular-nums">{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <div className="mt-6 flex flex-col gap-2">
+                        <button type="button" onClick={confirmSubmit} className="btn btn-primary">Kirim via WhatsApp</button>
+                        <button type="button" onClick={() => setShowConfirm(false)} className="btn btn-secondary">Batal</button>
                     </div>
-                </div>
+                </Modal>
             )}
 
             <div className="mx-auto max-w-4xl px-6 pt-16 pb-24">
@@ -363,7 +355,7 @@ const Order = () => {
                         <h2 className="text-xl font-medium">Pilih menu</h2>
 
                         <div className="scrollbar-hide -mx-6 mt-4 flex snap-x scroll-px-6 gap-1 overflow-x-auto px-6 py-1">
-                            {categories.map(cat => (
+                            {CATEGORIES.map(cat => (
                                 <button key={cat.id} type="button" onClick={() => setActiveCategory(cat.id)} aria-pressed={activeCategory === cat.id} className="chip">
                                     {cat.label}
                                 </button>
@@ -433,7 +425,7 @@ const Order = () => {
                                                     <OptimizedImage key={menu?.img} src={menu?.img} fallback={menu?.fallbackImg} className="size-full object-cover" alt="" />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <h3 className="font-medium leading-6">{menu?.name}</h3>
+                                                    <h3 className="font-medium leading-6">{menu?.name || (menuData ? 'Menu tidak tersedia' : 'Memuat menu')}</h3>
                                                     <p className="text-sm text-ink-2 tabular-nums">{formatCurrency(menu?.price || 0)} per porsi</p>
                                                 </div>
                                             </div>
@@ -491,9 +483,9 @@ const Order = () => {
                                 <div className="flex items-center justify-between gap-4">
                                     <p className="tabular-nums">
                                         <span className="block text-sm text-ink-2">{totalPortions} porsi</span>
-                                        <span className="text-xl font-medium">{formatCurrency(totalPrice)}</span>
+                                        <span className="text-xl font-medium">{menuLoading ? 'Memuat harga' : formatCurrency(totalPrice)}</span>
                                     </p>
-                                    <button type="submit" disabled={orderLines.length === 0} className="btn btn-primary">Kirim pesanan</button>
+                                    <button type="submit" disabled={orderLines.length === 0 || menuLoading} className="btn btn-primary disabled:opacity-50">Kirim pesanan</button>
                                 </div>
                             </div>
                         </div>
