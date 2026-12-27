@@ -100,10 +100,11 @@ export default function MenuList({
                 {onSelectCategory && (
                   <button
                     onClick={() => onSelectCategory(catId)}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 bg-primary-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-primary-950 transition shadow-md active:scale-95"
+                    aria-label={`Lihat semua ${catData.label}`}
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 bg-primary-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-primary-950 transition shadow-md active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
                   >
                     Lihat Semua
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
                   </button>
                 )}
               </div>

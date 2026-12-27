@@ -81,7 +81,7 @@ const Navbar = () => {
                         <button
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                             className="p-2.5 text-[#E8F0EA] hover:text-white hover:bg-white/10 rounded-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
-                            aria-label="Toggle navigation menu"
+                            aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
                             aria-expanded={mobileMenuOpen}
                             aria-controls="mobile-menu"
                         >

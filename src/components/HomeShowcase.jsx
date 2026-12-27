@@ -10,7 +10,7 @@ const TrustedLogo = React.memo(({ name, logo, isRound = false }) => {
         <div className="hover:scale-105 transition-transform duration-300 flex items-center justify-center">
             <img
                 src={imageError ? 'https://via.placeholder.com/100x40/e5e7eb/666?text=Logo' : logo}
-                alt={`${name} - Trusted Partner`}
+                alt={`Mitra terpercaya: ${name}`}
                 className={`filter grayscale opacity-50 hover:opacity-100 hover:grayscale-0 transition-all duration-300 mix-blend-multiply ${isRound ? 'rounded-full object-cover border border-slate-200/60 shadow-sm' : 'h-10 md:h-12 w-auto object-contain'}`}
                 style={{ maxHeight: isRound ? 72 : 48, opacity: isLoading ? 0 : 1 }}
                 onLoad={() => setIsLoading(false)}
@@ -154,7 +154,7 @@ const HomeShowcase = () => {
                             role="region"
                             aria-live="polite"
                             aria-atomic="true"
-                            aria-label="Customer testimonials"
+                            aria-label="Testimoni pelanggan"
                         >
                             <div
                                 key={`testimonial-${currentIndex}`}
@@ -173,7 +173,7 @@ const HomeShowcase = () => {
                                         <span className="absolute top-2 right-6 text-accent-700/15 text-7xl font-serif select-none pointer-events-none group-hover:text-accent-700/25 transition-colors duration-300">“</span>
                                         
                                         <div>
-                                            <div className="flex gap-1 mb-4" aria-label={`Rating: ${testimonial.rating} out of 5 stars`}>
+                                            <div className="flex gap-1 mb-4" aria-label={`Penilaian: ${testimonial.rating} dari 5 bintang`}>
                                                 {[...Array(testimonial.rating)].map((_, i) => (
                                                     <Star key={i} className="w-4 h-4 fill-amber-500 text-amber-500" aria-hidden="true" />
                                                 ))}
@@ -202,7 +202,7 @@ const HomeShowcase = () => {
                                         className={`w-2.5 h-2.5 rounded-full transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-accent-400/50 ${
                                             currentIndex === i ? 'bg-accent-400 w-8' : 'bg-white/30 hover:bg-white/50'
                                         }`}
-                                        aria-label={`Go to slide ${i + 1}`}
+                                        aria-label={`Ke testimoni ${i + 1}`}
                                     />
                                 ))}
                             </div>
