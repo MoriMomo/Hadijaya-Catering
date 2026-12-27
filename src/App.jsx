@@ -1,11 +1,10 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { MessageCircle } from 'lucide-react';
 
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import WhatsAppButton from './components/WhatsAppButton';
 import ErrorBoundary from './components/ErrorBoundary';
-import { COMPANY_INFO } from './constants/data';
 
 const Home = lazy(() => import('./pages/Home'));
 const Menu = lazy(() => import('./pages/Menu'));
@@ -58,17 +57,7 @@ const App = () => {
 
             <Footer />
 
-            <a
-              href={`https://wa.me/${COMPANY_INFO.whatsapp}`}
-              target="_blank"
-              rel="noreferrer"
-              className="fixed bottom-4 right-4 md:bottom-8 md:right-8 bg-[#25D366] text-white p-3 md:p-4 rounded-full shadow-2xl hover:bg-[#128C7E] transition-all hover:scale-110 z-50 flex items-center gap-2 md:gap-3 group border-2 md:border-4 border-white/20"
-            >
-              <MessageCircle className="w-5 h-5 md:w-7 md:h-7" />
-              <span className="max-w-0 overflow-hidden md:group-hover:max-w-xs transition-all duration-300 ease-in-out whitespace-nowrap font-bold text-sm md:text-lg">
-                Chat WhatsApp
-              </span>
-            </a>
+            <WhatsAppButton />
           </div>
         </div>
       </Router>
