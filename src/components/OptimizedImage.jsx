@@ -1,19 +1,24 @@
 import React, { useState, useRef } from 'react';
 
+const PLACEHOLDER = '/images/placeholder.svg';
+
 /**
  * Optimized Image component with fallback handling and responsive sources.
  * Fallback chain: original → .jpeg (if .jpg) → .svg → placeholder.
  */
 const OptimizedImage = ({
-    src,
+    src: requestedSrc,
     alt,
     className = '',
-    fallback = '/images/placeholder.svg',
+    fallback: requestedFallback,
     sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw',
     width,
     height,
     priority = false,
 }) => {
+    // Menu items can be missing an image, or not be loaded yet.
+    const fallback = requestedFallback || PLACEHOLDER;
+    const src = requestedSrc || fallback;
     const [imgSrc, setImgSrc] = useState(src);
     const [isLoading, setIsLoading] = useState(true);
     const attemptedUrls = useRef(new Set([src]));

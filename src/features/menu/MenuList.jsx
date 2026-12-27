@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import MenuCard from '@/components/MenuCard';
 import { useMenu } from './useMenu';
 import MenuSkeleton from './MenuSkeleton';
+import MenuError from './MenuError';
 import { DEFAULT_MENU_CATEGORIES } from './menu.constants';
 
 export default function MenuList({
