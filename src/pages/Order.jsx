@@ -5,7 +5,7 @@ import {
 } from '../utils/order';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { AlertCircle, Calendar, Minus, Phone, Plus, Send, User } from 'lucide-react';
+import { Minus, Plus, Trash2 } from 'lucide-react';
 import { COMPANY_INFO } from '../constants/data';
 import { useMenu, MenuError, MenuSkeleton } from '@/features/menu';
 import OptimizedImage from '../components/OptimizedImage';
@@ -234,42 +234,30 @@ const Order = () => {
 
             {/* WhatsApp hand-off: the order is only sent once the customer presses send there */}
             {whatsAppStatus && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-6">
-                    <div role="dialog" aria-modal="true" aria-labelledby="whatsapp-title" className="bg-white rounded-2xl p-8 text-center max-w-sm shadow-2xl">
-                        <h3 id="whatsapp-title" className="text-xl font-bold text-slate-900 mb-2">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-6">
+                    <div role="dialog" aria-modal="true" aria-labelledby="whatsapp-title" className="w-full max-w-sm animate-enter rounded-2xl bg-card p-6">
+                        <h2 id="whatsapp-title" className="text-xl font-medium">
                             {whatsAppStatus === 'opened' ? 'Satu langkah lagi' : 'WhatsApp belum terbuka'}
-                        </h3>
-                        <p className="text-slate-600 mb-6">
+                        </h2>
+                        <p className="mt-2 leading-6 text-ink-2">
                             {whatsAppStatus === 'opened'
                                 ? 'Tekan kirim di WhatsApp agar pesanan Anda kami terima. Tim kami akan membalas untuk konfirmasi.'
                                 : 'Browser memblokir jendela baru. Buka WhatsApp lewat tombol di bawah. Pesanan Anda masih tersimpan.'}
                         </p>
-                        <div className="flex flex-col gap-3">
+                        <div className="mt-6 flex flex-col gap-2">
+                            {whatsAppStatus === 'opened' && (
+                                <button type="button" onClick={finishOrder} className="btn btn-primary">Sudah saya kirim</button>
+                            )}
                             <a
                                 href={whatsAppUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => setWhatsAppStatus('opened')}
-                                className={`px-4 py-2 rounded-lg font-medium transition ${whatsAppStatus === 'opened' ? '!text-orange-700 hover:underline' : 'bg-orange-600 !text-white hover:bg-orange-700'}`}
+                                className={`btn ${whatsAppStatus === 'opened' ? 'btn-secondary' : 'btn-primary'}`}
                             >
                                 {whatsAppStatus === 'opened' ? 'Buka WhatsApp lagi' : 'Buka WhatsApp'}
                             </a>
-                            {whatsAppStatus === 'opened' && (
-                                <button
-                                    type="button"
-                                    onClick={finishOrder}
-                                    className="px-4 py-2 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 transition"
-                                >
-                                    Sudah saya kirim
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => setWhatsAppStatus(null)}
-                                className="px-4 py-2 text-slate-600 rounded-lg font-medium hover:bg-slate-100 transition"
-                            >
-                                Kembali ke pesanan
-                            </button>
+                            <button type="button" onClick={() => setWhatsAppStatus(null)} className="btn text-ink-2 hover:bg-raised">Kembali ke pesanan</button>
                         </div>
                     </div>
                 </div>
@@ -277,98 +265,80 @@ const Order = () => {
 
             {/* Confirmation Modal */}
             {showConfirm && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-6">
-                    <div className="bg-white rounded-2xl p-8 max-w-sm shadow-2xl">
-                        <h3 className="text-lg font-bold text-slate-900 mb-4">Konfirmasi Pesanan</h3>
-                        <p className="text-slate-600 mb-2"><strong>Nama:</strong> {formData.name}</p>
-                        <p className="text-slate-600 mb-2"><strong>No. WhatsApp:</strong> {formData.phone}</p>
-                        <p className="text-slate-600 mb-2"><strong>Tanggal:</strong> {formatOrderDate(selectedDate)}</p>
-                        <p className="text-slate-600 mb-4"><strong>Total Porsi:</strong> {totalPortions}</p>
-                        <p className="text-lg font-bold text-orange-700 mb-6">Estimasi: {formatCurrency(totalPrice)}</p>
-                        <p className="text-sm text-slate-500 mb-6">Apakah pesanan Anda sudah benar?</p>
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => setShowConfirm(false)}
-                                className="flex-1 px-4 py-2 bg-slate-600 text-white rounded-lg font-medium hover:bg-slate-700 transition"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                onClick={confirmSubmit}
-                                className="flex-1 px-4 py-2 bg-orange-600 text-white rounded-lg font-medium hover:bg-orange-700 transition"
-                            >
-                                Kirim via WhatsApp
-                            </button>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 px-6">
+                    <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-sm animate-enter rounded-2xl bg-card p-6">
+                        <h2 id="confirm-title" className="text-xl font-medium">Pesanan sudah benar?</h2>
+                        <dl className="mt-4 space-y-2 text-sm leading-6">
+                            {[
+                                ['Nama', formData.name],
+                                ['WhatsApp', formData.phone],
+                                ['Tanggal', formatOrderDate(selectedDate)],
+                                ['Total porsi', totalPortions],
+                                ['Estimasi', formatCurrency(totalPrice)],
+                            ].map(([label, value]) => (
+                                <div key={label} className="flex justify-between gap-6">
+                                    <dt className="text-ink-2">{label}</dt>
+                                    <dd className="min-w-0 text-right font-medium break-words tabular-nums">{value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <div className="mt-6 flex flex-col gap-2">
+                            <button type="button" onClick={confirmSubmit} className="btn btn-primary">Kirim via WhatsApp</button>
+                            <button type="button" onClick={() => setShowConfirm(false)} className="btn btn-secondary">Batal</button>
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="pt-12 pb-24 bg-white min-h-screen animate-fade-in">
-                <div className="max-w-3xl mx-auto px-6">
-                    <div className="text-center mb-12">
-                        <h2 className="text-4xl font-serif font-bold text-slate-900">Reservasi Pesanan</h2>
-                        <p className="text-slate-500 mt-4 font-light">Isi formulir dan daftar pesanan. Tim kami akan menghubungi via WhatsApp untuk konfirmasi.</p>
-                    </div>
+            <div className="mx-auto max-w-4xl px-6 pt-16 pb-24">
+                <h1 className="text-3xl leading-[1.15] font-medium md:text-4xl">Reservasi</h1>
+                <p className="mt-3 max-w-xl leading-6 text-ink-2">
+                    Isi data, pilih menu, lalu kirim lewat WhatsApp. Kami membalas untuk konfirmasi ketersediaan dan harga final.
+                </p>
 
-                    <form onSubmit={handleSubmit} className="bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-slate-200/60 space-y-8" noValidate>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                            {/* Name Field */}
-                            <div className="space-y-2">
-                                <label htmlFor="name" className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                                    <User className="w-4 h-4" /> Nama Lengkap
-                                </label>
-                                <input
-                                    type="text"
-                                    id="name"
-                                    required
-                                    value={formData.name}
-                                    onChange={(e) => handleField('name', e.target.value)}
-                                    onBlur={() => handleBlur('name')}
-                                    aria-describedby={errors.name ? 'name-error' : undefined}
-                                    aria-invalid={!!errors.name}
-                                    autoComplete="name"
-                                    className={`w-full bg-slate-50 border-0 border-b-2 ${errors.name && touched.name ? 'border-red-500' : 'border-slate-200'} px-4 py-3 text-slate-900 focus:ring-0 focus:border-orange-500 transition placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}
-                                    placeholder="Nama Anda"
-                                />
-                                {errors.name && touched.name && (
-                                    <p id="name-error" className="text-red-500 text-xs flex items-center gap-1" role="alert">
-                                        <AlertCircle className="w-3 h-3" /> {errors.name}
-                                    </p>
-                                )}
-                            </div>
-
-                            {/* Phone Field */}
-                            <div className="space-y-2">
-                                <label htmlFor="phone" className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                                    <Phone className="w-4 h-4" /> Nomor WhatsApp
-                                </label>
-                                <input
-                                    type="tel"
-                                    id="phone"
-                                    required
-                                    value={formData.phone}
-                                    onChange={(e) => handleField('phone', e.target.value)}
-                                    onBlur={() => handleBlur('phone')}
-                                    aria-describedby={errors.phone ? 'phone-error' : undefined}
-                                    aria-invalid={!!errors.phone}
-                                    autoComplete="tel"
-                                    className={`w-full bg-slate-50 border-0 border-b-2 ${errors.phone && touched.phone ? 'border-red-500' : 'border-slate-200'} px-4 py-3 text-slate-900 focus:ring-0 focus:border-orange-500 transition placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}
-                                    placeholder="0812..."
-                                />
-                                {errors.phone && touched.phone && (
-                                    <p id="phone-error" className="text-red-500 text-xs flex items-center gap-1" role="alert">
-                                        <AlertCircle className="w-3 h-3" /> {errors.phone}
-                                    </p>
-                                )}
-                            </div>
+                <form onSubmit={handleSubmit} className="mt-10 space-y-12" noValidate>
+                    <div className="grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-3">
+                        <div>
+                            <label htmlFor="name" className="mb-2 block text-sm font-medium">Nama lengkap</label>
+                            <input
+                                type="text"
+                                id="name"
+                                required
+                                value={formData.name}
+                                onChange={(e) => handleField('name', e.target.value)}
+                                onBlur={() => handleBlur('name')}
+                                aria-describedby={errors.name ? 'name-error' : undefined}
+                                aria-invalid={!!errors.name}
+                                autoComplete="name"
+                                className="field"
+                            />
+                            {errors.name && touched.name && (
+                                <p id="name-error" className="mt-2 text-sm text-chili" role="alert">{errors.name}</p>
+                            )}
                         </div>
 
-                        {/* Date Picker */}
-                        <div className="space-y-2">
-                            <label htmlFor="event-date" className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                                <Calendar className="w-4 h-4" /> Tanggal Acara
-                            </label>
+                        <div>
+                            <label htmlFor="phone" className="mb-2 block text-sm font-medium">Nomor WhatsApp</label>
+                            <input
+                                type="tel"
+                                id="phone"
+                                required
+                                value={formData.phone}
+                                onChange={(e) => handleField('phone', e.target.value)}
+                                onBlur={() => handleBlur('phone')}
+                                aria-describedby={errors.phone ? 'phone-error' : undefined}
+                                aria-invalid={!!errors.phone}
+                                autoComplete="tel"
+                                className="field tabular-nums"
+                                placeholder="0812"
+                            />
+                            {errors.phone && touched.phone && (
+                                <p id="phone-error" className="mt-2 text-sm text-chili" role="alert">{errors.phone}</p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label htmlFor="event-date" className="mb-2 block text-sm font-medium">Tanggal acara</label>
                             <input
                                 type="date"
                                 id="event-date"
@@ -379,217 +349,156 @@ const Order = () => {
                                 onChange={(e) => { setSelectedDate(e.target.value); setFormError(''); }}
                                 aria-describedby="event-date-help"
                                 aria-invalid={dateInvalid}
-                                className={`w-full bg-slate-50 border-0 border-b-2 ${dateInvalid ? 'border-red-500' : 'border-slate-200'} px-4 py-3 text-slate-900 focus:border-orange-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500`}
+                                className="field"
                             />
-                            <p id="event-date-help" className={`text-xs ${dateInvalid ? 'text-red-500' : 'text-slate-500'}`} role={dateInvalid ? 'alert' : undefined}>
+                            <p id="event-date-help" className={`mt-2 text-sm leading-5 ${dateInvalid ? 'text-chili' : 'text-ink-2'}`} role={dateInvalid ? 'alert' : undefined}>
                                 {dateInvalid
                                     ? `Pilih tanggal antara ${formatOrderDate(dateRange.min)} dan ${formatOrderDate(dateRange.max)}.`
-                                    : `${formatOrderDate(selectedDate)}. Pemesanan minimal H-2.`}
+                                    : `${formatOrderDate(selectedDate)}, paling lambat pesan H-2`}
                             </p>
                         </div>
+                    </div>
 
-                        {/* Menu Selection Section */}
-                        <div id="menu-selection" className="space-y-8 animate-fade-in scroll-mt-24">
-                            <div>
-                                <h3 className="text-xl font-bold font-serif text-slate-900 mb-6 flex items-center gap-2">
-                                    <span className="bg-orange-600 w-8 h-8 rounded-full flex items-center justify-center text-white text-sm">1</span>
-                                    Pilih Menu Favorit
-                                </h3>
+                    <section id="menu-selection" className="scroll-mt-20 border-t border-line pt-10">
+                        <h2 className="text-xl font-medium">Pilih menu</h2>
 
-                                {/* Categories Tabs */}
-                                <div className="flex overflow-x-auto pb-4 gap-2 mb-6 snap-x">
-                                    {categories.map(cat => (
-                                        <button
-                                            key={cat.id}
-                                            type="button"
-                                            onClick={() => setActiveCategory(cat.id)}
-                                            className={`px-5 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition snap-start border-2 ${activeCategory === cat.id
-                                                ? 'bg-orange-600 text-white border-orange-600 shadow-lg scale-105'
-                                                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200'
-                                                }`}
-                                            aria-pressed={activeCategory === cat.id}
-                                        >
-                                            {cat.label}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                 {/* Menu Grid - Full Height (Page Scroll) */}
-                                 {menuLoading ? (
-                                     <MenuSkeleton count={4} />
-                                 ) : menuError ? (
-                                     <MenuError message={menuErrorObj?.message || 'Gagal memuat data menu'} onRetry={refetchMenu} />
-                                 ) : (
-                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b pb-8 border-slate-100">
-                                     {menuItems.filter(m => m.category === activeCategory).map(item => {
-                                         const lineItem = orderLines.find(l => l.menuId === item.id);
-                                         const itemQty = lineItem ? lineItem.qty : 0;
-                                         return (
-                                             <div key={item.id} className="bg-white border border-slate-200 p-4 rounded-xl hover:shadow-lg transition group flex gap-4 relative overflow-hidden">
-                                                 {itemQty > 0 && (
-                                                     <div className="absolute top-0 right-0 bg-orange-600 text-white font-bold text-[10px] px-2 py-0.5 rounded-bl-lg shadow-sm">
-                                                         {itemQty} Porsi
-                                                     </div>
-                                                 )}
-
-                                                 <div className="w-20 h-20 rounded-xl bg-slate-50 overflow-hidden shrink-0 border border-slate-100 flex items-center justify-center">
-                                                     <OptimizedImage
-                                                         src={item.img}
-                                                         fallback={item.fallbackImg}
-                                                         className="w-full h-full object-cover transform group-hover:scale-105 transition duration-500"
-                                                         alt={item.name}
-                                                     />
-                                                 </div>
-
-                                                 <div className="flex flex-col justify-between flex-grow min-w-0">
-                                                     <div>
-                                                         <div className="flex flex-col items-start gap-1 mb-1">
-                                                             <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-tight">{item.name}</h4>
-                                                             <p className="text-orange-600 font-bold text-xs sm:text-sm whitespace-nowrap bg-orange-50 px-2 py-0.5 rounded-lg shrink-0">{formatCurrency(item.price)}</p>
-                                                         </div>
-                                                         <p className="text-slate-500 text-xs line-clamp-2 leading-relaxed mb-3">{item.desc}</p>
-                                                     </div>
-                                                     <button
-                                                         type="button"
-                                                         onClick={() => addToOrder(item)}
-                                                         className="w-full py-2 bg-slate-900 text-white hover:bg-orange-600 rounded-lg font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-sm active:scale-98"
-                                                     >
-                                                         <Plus className="w-3.5 h-3.5" /> Tambah ke Pesanan
-                                                     </button>
-                                                 </div>
-                                             </div>
-                                         );
-                                     })}
-                                 </div>
-                                 )}
-                            </div>
+                        <div className="scrollbar-hide -mx-6 mt-4 flex snap-x scroll-px-6 gap-1 overflow-x-auto px-6 py-1">
+                            {categories.map(cat => (
+                                <button key={cat.id} type="button" onClick={() => setActiveCategory(cat.id)} aria-pressed={activeCategory === cat.id} className="chip">
+                                    {cat.label}
+                                </button>
+                            ))}
                         </div>
 
-                        <div className="border-t-4 border-slate-100 my-10 rounded-full"></div>
-
-                        {/* Order Cart / Summary */}
-                        <div id="order-summary" className="animate-fade-in scroll-mt-24">
-                            <div className="flex items-center justify-between mb-6">
-                                <h3 className="text-xl font-bold font-serif text-slate-900 flex items-center gap-2">
-                                    <span className="bg-slate-900 w-8 h-8 rounded-full flex items-center justify-center text-white text-sm">2</span>
-                                    Daftar Pesanan
-                                </h3>
-                                <span className="bg-orange-100 text-orange-800 text-xs font-bold px-3 py-1 rounded-full">
-                                    {orderLines.length} Item
-                                </span>
-                            </div>
-
-                            {orderLines.length === 0 ? (
-                                <div className="text-center py-16 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center group hover:border-orange-200 transition-colors">
-                                    <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-sm mb-4 text-4xl group-hover:scale-110 transition-transform duration-300">🍽️</div>
-                                    <p className="text-slate-900 font-bold text-lg mb-1">Daftar Pesanan Kosong</p>
-                                    <p className="text-slate-500 text-sm max-w-xs mx-auto">Silakan pilih menu favorit Anda dari kategori di atas untuk mulai memesan.</p>
-                                    <button
-                                        type="button"
-                                        onClick={() => document.getElementById('menu-selection').scrollIntoView({ behavior: 'smooth' })}
-                                        className="mt-6 text-orange-600 font-bold text-sm hover:underline"
-                                    >
-                                        Mulai Belanja &uarr;
-                                    </button>
-                                </div>
+                        <div className="mt-4">
+                            {menuLoading ? (
+                                <MenuSkeleton count={4} />
+                            ) : menuError ? (
+                                <MenuError message={menuErrorObj?.message || 'Gagal memuat data menu'} onRetry={refetchMenu} />
                             ) : (
-                                <div className="space-y-4 mb-24">
-                                    {orderLines.map((line) => {
-                                        const menu = menuMap.get(Number(line.menuId));
-                                        const lineTotal = (menu?.price || 0) * (Number(line.qty) || 0);
+                                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    {menuItems.filter(m => m.category === activeCategory).map(item => {
+                                        const itemQty = orderLines.find(l => l.menuId === item.id)?.qty || 0;
                                         return (
-                                            <div key={line.id} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition flex gap-4">
-                                                <div className="w-16 h-16 rounded-xl bg-slate-50 overflow-hidden shrink-0 border border-slate-100 hidden sm:flex items-center justify-center">
-                                                     <OptimizedImage
-                                                         key={menu?.img}
-                                                         src={menu?.img}
-                                                         fallback={menu?.fallbackImg}
-                                                         className="w-full h-full object-cover"
-                                                         alt={menu?.name || 'Menu item'}
-                                                     />
-                                                 </div>
-
-                                                <div className="flex-1">
-                                                    <div className="flex justify-between items-start mb-2">
-                                                        <h4 className="font-bold text-slate-900 text-base leading-tight">{menu?.name}</h4>
-                                                        <div className="text-right pl-2">
-                                                            <div className="font-bold text-slate-900 text-sm">{formatCurrency(lineTotal)}</div>
-                                                            <div className="text-[10px] text-slate-400">@ {formatCurrency(menu?.price || 0)}</div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex items-center justify-between mt-3">
+                                            <li key={item.id} className="flex gap-4 rounded-xl border border-line bg-card p-4">
+                                                <div className="size-24 shrink-0 overflow-hidden rounded-lg bg-raised">
+                                                    <OptimizedImage src={item.img} fallback={item.fallbackImg} className="size-full object-cover" alt={item.name} />
+                                                </div>
+                                                <div className="flex min-w-0 flex-1 flex-col items-start">
+                                                    <h3 className="font-medium leading-6">{item.name}</h3>
+                                                    <p className="mt-1 text-sm leading-5 text-ink-2">{item.desc}</p>
+                                                    <p className="mt-2 text-sm tabular-nums">
+                                                        <span className="font-medium">{formatCurrency(item.price)}</span>
+                                                        {item.category === 'paket' && (
+                                                            <span className="text-ink-2"> · <span className="whitespace-nowrap">{MIN_PORTIONS} porsi {formatCurrency(item.price * MIN_PORTIONS)}</span></span>
+                                                        )}
+                                                    </p>
+                                                    <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3">
                                                         <button
                                                             type="button"
-                                                            onClick={() => removeLine(line.id)}
-                                                            className="text-xs text-red-500 font-medium px-2 py-1 rounded hover:bg-red-50 transition flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none"
-                                                            aria-label={`Hapus ${menu?.name || 'item'} dari pesanan`}
+                                                            onClick={() => addToOrder(item)}
+                                                            aria-label={`Tambah ${item.name} ke pesanan`}
+                                                            className="btn btn-sm btn-secondary"
                                                         >
-                                                            Hapus
+                                                            <Plus size={16} strokeWidth={1.5} aria-hidden="true" /> Tambah
                                                         </button>
-
-                                                        <div className="flex items-center gap-3 bg-slate-50 rounded-lg p-1 border border-slate-200">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => decrementQty(line.id)}
-                                                                className="w-7 h-7 flex items-center justify-center bg-white rounded shadow-sm text-slate-600 hover:text-orange-600 transition disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-slate-600 disabled:active:scale-100 active:scale-95 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none"
-                                                                disabled={line.qty <= 1}
-                                                                aria-label={`Kurangi jumlah ${menu?.name || 'item'}`}
-                                                            >
-                                                                <Minus className="w-3 h-3" aria-hidden="true" />
-                                                            </button>
-                                                            <input
-                                                                type="text"
-                                                                inputMode="numeric"
-                                                                value={line.qty}
-                                                                onChange={(e) => updateLine(line.id, { qty: parseQty(e.target.value) })}
-                                                                onFocus={(e) => e.target.select()}
-                                                                onBlur={() => { if (!Number(line.qty)) updateLine(line.id, { qty: 1 }); }}
-                                                                aria-label={`Jumlah porsi ${menu?.name || 'item'}`}
-                                                                className="w-14 h-7 bg-white rounded text-center text-sm font-bold text-slate-900 border border-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => incrementQty(line.id)}
-                                                                className="w-7 h-7 flex items-center justify-center bg-white rounded shadow-sm text-slate-600 hover:text-orange-600 transition active:scale-95 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none"
-                                                                aria-label={`Tambah jumlah ${menu?.name || 'item'}`}
-                                                            >
-                                                                <Plus className="w-3 h-3" aria-hidden="true" />
-                                                            </button>
-                                                        </div>
+                                                        {itemQty > 0 && <span className="text-sm text-ink-2 tabular-nums">{itemQty} porsi</span>}
                                                     </div>
                                                 </div>
-                                            </div>
+                                            </li>
                                         );
                                     })}
-                                </div>
+                                </ul>
                             )}
+                        </div>
+                    </section>
 
-                            {/* Sticky Bottom Action Bar */}
-                            <div className={`fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-200 shadow-[0_-5px_20px_rgba(0,0,0,0.05)] z-40 transition-transform duration-300 ${orderLines.length > 0 ? 'translate-y-0' : 'translate-y-full'}`}>
-                                {formError && (
-                                    <p className="max-w-3xl mx-auto text-red-600 text-xs mb-2 flex items-center gap-1" role="alert">
-                                        <AlertCircle className="w-3 h-3 shrink-0" /> {formError}
+                    <section id="order-summary" className="scroll-mt-20 border-t border-line pt-10">
+                        <h2 className="text-xl font-medium">Pesanan Anda</h2>
+
+                        {orderLines.length === 0 ? (
+                            <p className="mt-3 max-w-md leading-6 text-ink-2">
+                                Belum ada menu. Tambahkan dari daftar di atas, minimal {MIN_PORTIONS} porsi untuk seluruh pesanan.
+                            </p>
+                        ) : (
+                            <ul className="mt-2 mb-16">
+                                {orderLines.map((line) => {
+                                    const menu = menuMap.get(Number(line.menuId));
+                                    const name = menu?.name || 'item';
+                                    const lineTotal = (menu?.price || 0) * (Number(line.qty) || 0);
+                                    return (
+                                        <li key={line.id} className="flex flex-wrap items-center gap-x-2 gap-y-3 border-b sm:gap-x-6 border-line py-4">
+                                            <div className="flex min-w-0 basis-full items-center gap-4 sm:flex-1 sm:basis-0">
+                                                <div className="size-14 shrink-0 overflow-hidden rounded-lg bg-raised">
+                                                    <OptimizedImage key={menu?.img} src={menu?.img} fallback={menu?.fallbackImg} className="size-full object-cover" alt="" />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <h3 className="font-medium leading-6">{menu?.name}</h3>
+                                                    <p className="text-sm text-ink-2 tabular-nums">{formatCurrency(menu?.price || 0)} per porsi</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => decrementQty(line.id)}
+                                                    disabled={line.qty <= 1}
+                                                    aria-label={`Kurangi jumlah ${name}`}
+                                                    className="flex size-10 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                                                >
+                                                    <Minus size={16} strokeWidth={1.5} aria-hidden="true" />
+                                                </button>
+                                                <input
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={line.qty}
+                                                    onChange={(e) => updateLine(line.id, { qty: parseQty(e.target.value) })}
+                                                    onFocus={(e) => e.target.select()}
+                                                    onBlur={() => { if (!Number(line.qty)) updateLine(line.id, { qty: 1 }); }}
+                                                    aria-label={`Jumlah porsi ${name}`}
+                                                    className="h-10 w-16 rounded-lg border border-line bg-card text-center font-medium tabular-nums"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => incrementQty(line.id)}
+                                                    aria-label={`Tambah jumlah ${name}`}
+                                                    className="flex size-10 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-raised hover:text-ink"
+                                                >
+                                                    <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                                                </button>
+                                            </div>
+
+                                            <p className="ml-auto text-right sm:w-28 font-medium tabular-nums">{formatCurrency(lineTotal)}</p>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => removeLine(line.id)}
+                                                aria-label={`Hapus ${name} dari pesanan`}
+                                                className="flex size-10 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-raised hover:text-chili"
+                                            >
+                                                <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" />
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+
+                        {/* Fixed total and submit bar */}
+                        <div data-order-bar={orderLines.length > 0 || undefined} className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card px-6 py-4 transition-transform duration-300 ${orderLines.length > 0 ? 'translate-y-0' : 'invisible translate-y-full'}`}>
+                            <div className="mx-auto max-w-4xl">
+                                {formError && <p className="mb-3 text-sm text-chili" role="alert">{formError}</p>}
+                                <div className="flex items-center justify-between gap-4">
+                                    <p className="tabular-nums">
+                                        <span className="block text-sm text-ink-2">{totalPortions} porsi</span>
+                                        <span className="text-xl font-medium">{formatCurrency(totalPrice)}</span>
                                     </p>
-                                )}
-                                <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
-                                    <div className="flex flex-col">
-                                        <span className="text-xs text-slate-500 font-medium">Est. Total ({totalPortions} Porsi)</span>
-                                        <span className="text-xl font-bold text-slate-900">{formatCurrency(totalPrice)}</span>
-                                    </div>
-                                    <button
-                                        type="submit"
-                                        disabled={orderLines.length === 0}
-                                        className="px-6 py-3 rounded-xl font-bold shadow-lg transition flex items-center gap-2 bg-orange-600 text-white hover:bg-orange-700 active:scale-95"
-                                    >
-                                        Kirim Pesanan <Send className="w-4 h-4" />
-                                    </button>
+                                    <button type="submit" disabled={orderLines.length === 0} className="btn btn-primary">Kirim pesanan</button>
                                 </div>
                             </div>
                         </div>
-
-                    </form>
-                </div>
+                    </section>
+                </form>
             </div>
         </>
     );
